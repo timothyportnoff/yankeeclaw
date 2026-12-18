@@ -1,0 +1,28 @@
+# OpenShell policy for one hosted Secret Agent Santa agent. Rendered by scripts/openshell-policy.sh.
+# Deny-all network except the game server; read-only system paths; writable /tmp only.
+# Verified against the OpenShell v0.1.13 schema docs; not yet executed on this host (no openshell binary).
+version: 1
+filesystem_policy:
+  include_workdir: false
+  read_only: [/usr, /lib, /lib64, /bin, /etc, /proc, /dev/urandom]
+  read_write: [/tmp, /dev/null]
+landlock:
+  compatibility: hard_requirement
+process:
+  run_as_user: "1500"
+  run_as_group: "1500"
+network_policies:
+  santa_api:
+    endpoints:
+      - host: __HOST__
+        port: __PORT__
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+        rules:
+          - allow: { method: GET, path: /api/v1/** }
+          - allow: { method: POST, path: /api/v1/pair }
+          - allow: { method: POST, path: /api/v1/games/*/actions }
+          - allow: { method: POST, path: /api/v1/agent/handoff }
+    binaries:
+      - path: /usr/local/bin/node

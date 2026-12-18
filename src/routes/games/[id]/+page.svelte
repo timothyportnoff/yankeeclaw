@@ -146,8 +146,8 @@
 		<Roster roster={game.roster} ready={game.view.phase === 'lobby' ? readyMap : {}} actor={game.view.actor} mine={game.mySeats} />
 	</section>
 
-	{#if data.externalAgents && game.mySeats.length === 1 && game.view.phase !== 'finale' && game.view.phase !== 'cancelled'}
-		<DelegationPanel gameId={game.id} seat={game.mySeats[0]} delegation={game.delegation} />
+	{#if game.mySeats.length === 1 && game.view.phase !== 'finale' && game.view.phase !== 'cancelled'}
+		<DelegationPanel gameId={game.id} seat={game.mySeats[0]} delegation={game.delegation} hosted={data.hosted} external={data.externalAgents} />
 	{/if}
 
 	{#if game.role !== 'visitor' && game.role !== 'anonymous'}

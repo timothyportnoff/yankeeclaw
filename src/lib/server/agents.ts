@@ -10,6 +10,7 @@ import { AGENT_SESSION_TTL_MS, createPrincipal, createSession, revokeSession, ty
 import type { Sql } from './db/client.js';
 import { listeners, type Published } from './game-service.js';
 import { recordRecovery } from './db/store.js';
+import { deleteSandbox } from './openshell.js';
 
 export const PAIR_TTL_MS = 10 * 60_000;
 export const AGENT_TOKEN_TTL_MS = 7 * 24 * 3600_000;
@@ -39,14 +40,14 @@ async function factsOf(sql: Sql, gameId: string) {
 }
 
 /** Step 1 (owner or host): a short-lived pairing code for one seat. Shown once; never put in a URL. */
-export async function createPairingCode(sql: Sql, session: Session, gameId: string, seat: string) {
+export async function createPairingCode(sql: Sql, session: Session, gameId: string, seat: string, opts: { hosted?: boolean; sandbox?: string } = {}) {
 	const f = await factsOf(sql, gameId);
 	const v = can(session.principal, f, { type: 'delegate', seat });
 	if (!v.allow) throw new ServiceError(403, 'forbidden', v.reason);
 	const [live] = await sql`select 1 from delegations where game_id = ${gameId} and seat_id = ${seat} and status in ('pending','active')`;
 	if (live) throw new ServiceError(409, 'already_delegated');
-	const g = await createGrant(sql, { gameId, kind: 'pair', role: 'player', seatId: seat, createdBy: session.principal.id, ttlMs: PAIR_TTL_MS });
-	return { code: g.token, expiresAt: g.expiresAt.toISOString(), seat };
+	const g = await createGrant(sql, { gameId, kind: 'pair', role: 'player', seatId: seat, createdBy: session.principal.id, ttlMs: PAIR_TTL_MS, ...opts });
+	return { id: g.id, code: g.token, expiresAt: g.expiresAt.toISOString(), seat };
 }
 
 /** Step 2 (agent, unauthenticated): redeem the code → agent principal + bearer token, delegation pending. */
@@ -60,9 +61,14 @@ export async function pair(sql: Sql, input: z.infer<typeof pairSchema>) {
 		const [owner] = await tx<{ principal_id: string }[]>`select principal_id from memberships where game_id = ${grant.gameId} and seat_id = ${grant.seatId} and left_at is null`;
 		if (!owner) throw new ServiceError(409, 'seat_vacant');
 		const s = await createSession(tx as unknown as Sql, agent.id, AGENT_TOKEN_TTL_MS);
-		await tx`insert into delegations (game_id, seat_id, owner_principal_id, agent_principal_id, agent_session_id, wake_url, wake_token)
-			values (${grant.gameId}, ${grant.seatId}, ${owner.principal_id}, ${agent.id}, ${s.sessionId}, ${input.wakeUrl ?? null}, ${input.wakeToken ?? null})`;
-		return { token: s.token, gameId: grant.gameId, seat: grant.seatId, agentId: agent.id, status: 'pending' as const, expiresAt: s.expiresAt.toISOString() };
+		// A hosted grant was minted by the owner's own "hand to a hosted agent" action, so it is pre-confirmed.
+		const status = grant.hosted ? 'active' : 'pending';
+		await tx`insert into delegations (game_id, seat_id, owner_principal_id, agent_principal_id, agent_session_id, wake_url, wake_token, kind, sandbox, status, confirmed_at)
+			values (${grant.gameId}, ${grant.seatId}, ${owner.principal_id}, ${agent.id}, ${s.sessionId}, ${grant.hosted ? null : (input.wakeUrl ?? null)}, ${grant.hosted ? null : (input.wakeToken ?? null)},
+				${grant.hosted ? 'hosted' : 'external'}, ${grant.sandbox}, ${status}, ${grant.hosted ? new Date() : null})`;
+		if (grant.hosted)
+			await tx`update memberships set controller_principal_id = ${agent.id}, controller_kind = 'hosted' where game_id = ${grant.gameId} and seat_id = ${grant.seatId} and left_at is null`;
+		return { token: s.token, gameId: grant.gameId, seat: grant.seatId, agentId: agent.id, status, expiresAt: s.expiresAt.toISOString() };
 	});
 }
 
@@ -97,6 +103,8 @@ export async function handoff(sql: Sql, session: Session, gameId: string) {
 }
 
 async function endDelegation(sql: Sql, gameId: string, seat: string, d: { id: string; agent_principal_id: string; agent_session_id: string }, status: 'revoked' | 'released') {
+	const [h] = await sql<{ sandbox: string | null }[]>`select sandbox from delegations where id = ${d.id} and kind = 'hosted'`;
+	if (h?.sandbox) deleteSandbox(h.sandbox).catch(() => {}); // best effort; --no-keep also removes it when the runner exits
 	await sql.begin(async (tx) => {
 		await tx`update delegations set status = ${status}, ended_at = now() where id = ${d.id}`;
 		await tx`update memberships set controller_principal_id = null, controller_kind = 'manual' where game_id = ${gameId} and seat_id = ${seat} and controller_principal_id = ${d.agent_principal_id}`;
@@ -107,11 +115,11 @@ async function endDelegation(sql: Sql, gameId: string, seat: string, d: { id: st
 }
 
 export async function delegationFor(sql: Sql, gameId: string, seat: string) {
-	const [d] = await sql<{ status: string; agent_name: string; created_at: Date; confirmed_at: Date | null; wake_url: string | null }[]>`
-		select d.status, p.display_name as agent_name, d.created_at, d.confirmed_at, d.wake_url
+	const [d] = await sql<{ status: string; agent_name: string; created_at: Date; confirmed_at: Date | null; wake_url: string | null; kind: string }[]>`
+		select d.status, p.display_name as agent_name, d.created_at, d.confirmed_at, d.wake_url, d.kind
 		from delegations d join principals p on p.id = d.agent_principal_id
 		where d.game_id = ${gameId} and d.seat_id = ${seat} and d.status in ('pending','active')`;
-	return d ? { status: d.status, agentName: d.agent_name, createdAt: d.created_at.toISOString(), confirmedAt: d.confirmed_at?.toISOString() ?? null, hasWakeHook: d.wake_url !== null } : null;
+	return d ? { status: d.status, kind: d.kind, agentName: d.agent_name, createdAt: d.created_at.toISOString(), confirmedAt: d.confirmed_at?.toISOString() ?? null, hasWakeHook: d.wake_url !== null } : null;
 }
 
 /** What an agent should attend to right now across its seats. Minimal state; details come from GET /games/:id. */

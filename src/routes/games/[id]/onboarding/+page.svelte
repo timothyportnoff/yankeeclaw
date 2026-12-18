@@ -122,7 +122,11 @@
 		<p>Who plays your seat? <strong>Everyone sees the choice</strong>, not the details.</p>
 		<div class="options">
 			<label class="opt"><input type="radio" checked disabled /> <span><strong>Me, manually</strong><br /><small>No AI account needed. You act on your own turns.</small></span></label>
-			<label class="opt disabled"><input type="radio" disabled /> <span><strong>Hosted agent</strong> <em>unavailable</em><br /><small>Not offered until the hosted runtime and its isolation are verified on this server.</small></span></label>
+			{#if data.hosted.available}
+				<label class="opt"><input type="radio" disabled /> <span><strong>Hosted agent (scripted, sandboxed)</strong><br /><small>Finish onboarding as manual, then hand the seat over from the room page. Runs in an OpenShell sandbox on this server.</small></span></label>
+			{:else}
+				<label class="opt disabled"><input type="radio" disabled /> <span><strong>Hosted agent</strong> <em>unavailable</em><br /><small>Not offered until the OpenShell sandbox runtime is verified on this server.</small></span></label>
+			{/if}
 			{#if data.externalAgents}
 				<label class="opt"><input type="radio" disabled /> <span><strong>My own external agent (OpenClaw)</strong><br /><small>Finish onboarding as manual first, then pair your agent from the room page. You will never be asked for a provider key.</small></span></label>
 			{:else}

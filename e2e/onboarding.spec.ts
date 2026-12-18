@@ -104,7 +104,7 @@ test('a full room shows Full and refuses a 65th seat', async ({ page, browser })
 	await expect(row.getByText('64 of 64 seats')).toBeVisible();
 	await expect(row.getByRole('button', { name: 'Full' })).toBeDisabled();
 	// the API path is refused too
-	const r = await page.request.post(`/api/v1/games/${game.id}/join`, { data: { role: 'player' }, headers: { origin: 'http://localhost:4190' } });
+	const r = await page.request.post(`/api/v1/games/${game.id}/join`, { data: { role: 'player' }, headers: { origin: 'http://localhost:4195' } });
 	expect(r.status()).toBe(409);
 	expect((await r.json()).error).toBe('full');
 	// spectating still works and the roster is searchable

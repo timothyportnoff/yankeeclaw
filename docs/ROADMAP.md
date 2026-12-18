@@ -13,10 +13,10 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 09 Contributions and fulfillment — physical/virtual modes, one contribution per seat, reveal on open, derangement buyer assignment at finale, manual purchase confirmation, strict command schemas, policies in `docs/fulfillment.md`. Evidence: 6 service tests + 4 engine tests + e2e draft start from host UI.
 - [x] 10 Live updates and replay — HTTPS commands + SSE stream with version ids, audience projection at send time, catch-up from the durable log, gap→snapshot resync, revocation on leave/expiry, bounded buffers, per-principal cap; lobby updates live. Evidence: 6 stream tests + 2 client tests + e2e two phones and a spectator (`docs/live.md`).
 - [x] 11 External OpenClaw and agent gateway — pairing grants, owner confirmation, revocation, handoff, long-poll wake + optional webhook, simulated test double, real OpenClaw plugin + skill verified loading in 2026.12.15. **Gap:** no unattended real-model run (no provider credential; local model needs more RAM). UI option stays disabled behind `AGENTS_EXTERNAL_ENABLED`. Evidence: 3 gateway tests, `docs/agents.md`.
-- [ ] 12 Hosted agents and isolation.
+- [x] 12 Hosted agents and isolation — OpenShell-backed hosted seats: admission gate (`isolationStatus`), rendered deny-all policy, bounded sandbox launch with a single-use pairing code, scripted runner bundled by rolldown, revoke tears the sandbox down. **Gap:** `openshell` CLI not installed here, so the sandbox path is verified only by unit tests with a fake CLI and the runner as a plain process; `scripts/openshell-verify.sh` is the operator's proof. Evidence: 4 hosted tests, e2e `hosted-runner.spec.ts`, `docs/isolation.md`.
 - [ ] 13 Agent decisions and social gameplay.
 - [ ] 14 Human controls and spectator experience.
 - [ ] 15 3D lodge, robots and gifts.
 - [ ] 16 Public hosting review and release rehearsal.
 
-Next dependency: phase 12 (hosted agents) needs an OpenShell runtime and a model provider; phase 13 can proceed with the baseline policy and simulated agents. Phase 02 still needs the robot GLBs.
+Next dependency: phase 13 (agent decisions) can proceed on the baseline policy + simulated/hosted scripted agents; a real model run still needs a provider credential. Installing the OpenShell CLI (operator action) unlocks `scripts/openshell-verify.sh`. Phase 02 still needs the robot GLBs.
