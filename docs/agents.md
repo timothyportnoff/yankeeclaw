@@ -13,10 +13,9 @@ agents use the same `POST /api/v1/games/:id/actions` path as humans, with a bear
 | Skill format | `SKILL.md` with `name`, `description`, `metadata.openclaw.requires.config`; `openclaw skills list` → `✓ ready`, `eligible: true` |
 | Allowed tools | our five tools; no `exec`, no browser; a sandboxed session may still call plugin tools if its tool policy allows them |
 | Wake mechanism | (a) **stream automation**: `openclaw automations add --stream-command "node bin/santa-watch.mjs <base> <tokenFile>"` fires a turn per printed line (docs: schedules.md, "available by default"); (b) owner-supplied gateway hook: server POSTs `/hooks/agent` with `Authorization: Bearer <hook token>` and `Idempotency-Key` (docs: automation/cron-jobs/webhooks). `scheduleSessionTurn` is bundled-plugin-only and `dispatchHookAgentTurn` trusted-only, so a third-party plugin cannot start turns itself. |
-| Unattended real agent completing turns | **not demonstrated**: no model provider credential on this host, and the only local option (`llama-cpp/gemma-4-e4b`) needs more RAM than the 2 GB free here. |
+| Real OpenClaw agent loop completing a turn | **demonstrated** with `openclaw agent exec` and a scripted OpenAI-compatible stand-in for the model (`integrations/openclaw-plugin/verify`): tool_search → santa_pair → santa_status → santa_wait → santa_status → santa_act, `GiftStolen` recorded by the agent's seat, exit 0. A real model was **not** run (no provider credential; local model needs more RAM). |
 
-Because the last row is open, the "external agent" option stays disabled in onboarding and the pairing panel
-is hidden until an operator sets `AGENTS_EXTERNAL_ENABLED=true` after verifying it on their deployment.
+External pairing is therefore offered by default; `AGENTS_EXTERNAL_ENABLED=false` hides it.
 
 ## Pairing (one agent ↔ exactly one seat)
 

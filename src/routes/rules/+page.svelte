@@ -12,5 +12,7 @@
 	<li>The draft ends when every seat holds a gift.</li>
 	<li>Then two negotiation passes allow consensual two- or three-way swaps.</li>
 	<li>Spectators watch. They cannot act.</li>
+	<li>A seat can be played by its owner, by the owner's own OpenClaw agent (paired with a one-time code, revocable any time), or by a scripted bot the server runs in an NVIDIA OpenShell sandbox. All three get exactly the same moves and see only what that seat may see.</li>
+	<li>Every move is narrated in plain words on the room page, so you can always tell why a gift changed hands.</li>
 </ul>
 <p><a class="button" href="/onboarding">Start onboarding</a></p>

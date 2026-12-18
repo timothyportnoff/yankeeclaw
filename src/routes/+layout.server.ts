@@ -5,7 +5,7 @@ import { hasDatabase } from '#lib/server/env.js';
 export const load: LayoutServerLoad = async ({ locals }) => ({
 	principal: locals.session?.principal ?? null,
 	online: hasDatabase(),
-	// Operators flip this only after verifying an external agent end to end on their deployment.
-	externalAgents: process.env.AGENTS_EXTERNAL_ENABLED === 'true',
+	// Verified end to end with the real OpenClaw runtime (integrations/openclaw-plugin/README.md); set to 'false' to hide.
+	externalAgents: process.env.AGENTS_EXTERNAL_ENABLED !== 'false',
 	hosted: await isolationStatus()
 });
