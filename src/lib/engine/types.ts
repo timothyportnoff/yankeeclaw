@@ -24,6 +24,24 @@ export type Gift = {
 	locked: boolean;
 };
 
+export type OfferId = string;
+export type OfferStatus = 'open' | 'committed' | 'rejected' | 'expired' | 'superseded' | 'failed';
+
+export type Offer = {
+	id: OfferId;
+	proposer: SeatId;
+	/** 2 or 3 seats including the proposer. */
+	parties: readonly SeatId[];
+	/** Seat → gift that seat will hold after the swap. Private to the parties until committed. */
+	terms: Readonly<Record<SeatId, GiftId>>;
+	approvals: readonly SeatId[];
+	/** Parties currently looking at the offer. Public, carries no terms. */
+	considering: readonly SeatId[];
+	expiresAt: number;
+	status: OfferStatus;
+	failReason?: string;
+};
+
 export type GameState = {
 	version: number;
 	phase: Phase;
@@ -38,6 +56,11 @@ export type GameState = {
 	actor: SeatId | null;
 	deadline: number | null;
 	negotiationPass: number;
+	offers: Readonly<Record<OfferId, Offer>>;
+	/** Completed swaps per seat in the current pass. */
+	swapsThisPass: Readonly<Record<SeatId, number>>;
+	/** Voluntary 1–5 ratings given in the finale. */
+	ratings: Readonly<Record<SeatId, number>>;
 	cancelReason: string | null;
 	seed: number;
 };
@@ -53,8 +76,14 @@ export type Command =
 	| { type: 'Disconnect'; seat: SeatId }
 	| { type: 'Reconnect'; seat: SeatId }
 	| { type: 'Cancel'; reason: string }
-	/** Negotiation boundary: phase 04 drives passes; this closes them. */
-	| { type: 'AdvancePass' };
+	| { type: 'AdvancePass' }
+	| { type: 'Propose'; offer: OfferId; seat: SeatId; terms: Record<SeatId, GiftId> }
+	| { type: 'Counter'; offer: OfferId; newOffer: OfferId; seat: SeatId; terms: Record<SeatId, GiftId> }
+	| { type: 'Consider'; offer: OfferId; seat: SeatId }
+	| { type: 'Accept'; offer: OfferId; seat: SeatId }
+	| { type: 'Reject'; offer: OfferId; seat: SeatId }
+	| { type: 'ExpireOffer'; offer: OfferId }
+	| { type: 'Rate'; seat: SeatId; rating: number };
 
 export type Event =
 	| { type: 'SeatAdded'; seat: SeatId }
@@ -70,6 +99,15 @@ export type Event =
 	| { type: 'SeatReconnected'; seat: SeatId }
 	| { type: 'DraftCompleted' }
 	| { type: 'PassStarted'; pass: number; deadline: number }
+	| { type: 'OfferProposed'; offer: OfferId; seat: SeatId; parties: readonly SeatId[]; terms: Record<SeatId, GiftId>; expiresAt: number }
+	| { type: 'OfferSuperseded'; offer: OfferId; by: OfferId }
+	| { type: 'OfferConsidered'; offer: OfferId; seat: SeatId }
+	| { type: 'OfferAccepted'; offer: OfferId; seat: SeatId }
+	| { type: 'OfferRejected'; offer: OfferId; seat: SeatId }
+	| { type: 'OfferExpired'; offer: OfferId }
+	| { type: 'OfferFailed'; offer: OfferId; reason: string }
+	| { type: 'SwapCommitted'; offer: OfferId; terms: Record<SeatId, GiftId> }
+	| { type: 'Rated'; seat: SeatId; rating: number }
 	| { type: 'Finalized' }
 	| { type: 'GameCancelled'; reason: string };
 
@@ -93,7 +131,14 @@ export type Rejection = {
 		| 'duplicate'
 		| 'stale'
 		| 'not_due'
-		| 'no_legal_move';
+		| 'no_legal_move'
+		| 'unknown_offer'
+		| 'offer_closed'
+		| 'not_party'
+		| 'expired'
+		| 'bad_terms'
+		| 'swap_cap'
+		| 'bad_rating';
 	detail?: string;
 };
 

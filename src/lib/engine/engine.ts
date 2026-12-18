@@ -15,6 +15,9 @@ export function createGame(limits: Partial<Limits> = {}): GameState {
 		actor: null,
 		deadline: null,
 		negotiationPass: 0,
+		offers: {},
+		swapsThisPass: {},
+		ratings: {},
 		cancelReason: null,
 		seed: 0
 	};
@@ -135,10 +138,110 @@ function validate(s: GameState, cmd: Command, now: number): Event[] | Decision {
 		}
 		case 'AdvancePass': {
 			if (s.phase !== 'negotiation') return reject(cmd.type, 'wrong_phase');
-			if (s.negotiationPass >= s.limits.negotiationPasses) return [{ type: 'Finalized' }];
-			return [{ type: 'PassStarted', pass: s.negotiationPass + 1, deadline: now + s.limits.offerMs }];
+			const expired: Event[] = openOffers(s).map((o) => ({ type: 'OfferExpired', offer: o.id }));
+			if (s.negotiationPass >= s.limits.negotiationPasses) return [...expired, { type: 'Finalized' }];
+			return [...expired, { type: 'PassStarted', pass: s.negotiationPass + 1, deadline: now + s.limits.offerMs }];
+		}
+		case 'Propose':
+		case 'Counter': {
+			if (s.phase !== 'negotiation') return reject(cmd.type, 'wrong_phase');
+			if (!s.seats[cmd.seat]) return reject(cmd.type, 'unknown_seat');
+			const newId = cmd.type === 'Counter' ? cmd.newOffer : cmd.offer;
+			if (s.offers[newId]) return reject(cmd.type, 'duplicate');
+			const ev: Event[] = [];
+			if (cmd.type === 'Counter') {
+				const prior = s.offers[cmd.offer];
+				if (!prior) return reject(cmd.type, 'unknown_offer');
+				if (prior.status !== 'open') return reject(cmd.type, 'offer_closed');
+				if (!prior.parties.includes(cmd.seat)) return reject(cmd.type, 'not_party');
+				ev.push({ type: 'OfferSuperseded', offer: prior.id, by: newId });
+			}
+			const bad = termsProblem(s, cmd.seat, cmd.terms);
+			if (bad) return reject(cmd.type, 'bad_terms', bad);
+			const parties = Object.keys(cmd.terms).sort();
+			ev.push({ type: 'OfferProposed', offer: newId, seat: cmd.seat, parties, terms: cmd.terms, expiresAt: now + s.limits.offerMs });
+			return ev;
+		}
+		case 'Consider':
+		case 'Accept':
+		case 'Reject': {
+			if (s.phase !== 'negotiation') return reject(cmd.type, 'wrong_phase');
+			const o = s.offers[cmd.offer];
+			if (!o) return reject(cmd.type, 'unknown_offer');
+			if (o.status !== 'open') return reject(cmd.type, 'offer_closed');
+			if (!o.parties.includes(cmd.seat)) return reject(cmd.type, 'not_party');
+			if (now >= o.expiresAt) return reject(cmd.type, 'expired');
+			if (cmd.type === 'Consider') {
+				if (o.considering.includes(cmd.seat)) return reject(cmd.type, 'duplicate');
+				return [{ type: 'OfferConsidered', offer: o.id, seat: cmd.seat }];
+			}
+			if (cmd.type === 'Reject') return [{ type: 'OfferRejected', offer: o.id, seat: cmd.seat }];
+			if (o.approvals.includes(cmd.seat)) return reject(cmd.type, 'duplicate');
+			const ev: Event[] = [{ type: 'OfferAccepted', offer: o.id, seat: cmd.seat }];
+			if (o.approvals.length + 1 < o.parties.length) return ev;
+			// Unanimous: re-check everything at commit time. All-or-nothing.
+			const problem = commitProblem(s, o);
+			if (problem) return [...ev, { type: 'OfferFailed', offer: o.id, reason: problem }];
+			return [...ev, { type: 'SwapCommitted', offer: o.id, terms: { ...o.terms } }];
+		}
+		case 'ExpireOffer': {
+			if (s.phase !== 'negotiation') return reject(cmd.type, 'wrong_phase');
+			const o = s.offers[cmd.offer];
+			if (!o) return reject(cmd.type, 'unknown_offer');
+			if (o.status !== 'open') return reject(cmd.type, 'offer_closed');
+			if (now < o.expiresAt) return reject(cmd.type, 'not_due');
+			return [{ type: 'OfferExpired', offer: o.id }];
+		}
+		case 'Rate': {
+			if (s.phase !== 'finale') return reject(cmd.type, 'wrong_phase');
+			if (!s.seats[cmd.seat]) return reject(cmd.type, 'unknown_seat');
+			if (!Number.isInteger(cmd.rating) || cmd.rating < 1 || cmd.rating > 5) return reject(cmd.type, 'bad_rating');
+			return [{ type: 'Rated', seat: cmd.seat, rating: cmd.rating }];
 		}
 	}
+}
+
+const openOffers = (s: GameState) => Object.values(s.offers).filter((o) => o.status === 'open');
+
+/** Static validity of proposed terms: 2–3 parties incl. proposer, a derangement of exactly their current gifts, none locked. */
+function termsProblem(s: GameState, proposer: SeatId, terms: Record<SeatId, GiftId>): string | null {
+	const parties = Object.keys(terms);
+	if (parties.length < 2 || parties.length > 3) return 'offer must involve 2 or 3 seats';
+	if (!parties.includes(proposer)) return 'proposer must be a party';
+	for (const p of parties) if (!s.seats[p]) return `unknown seat ${p}`;
+	const held = parties.map((p) => s.seats[p].holding);
+	if (held.some((h) => h === null)) return 'a party holds nothing';
+	const given = new Set(held as GiftId[]);
+	const received = new Set(Object.values(terms));
+	if (received.size !== parties.length || [...received].some((g) => !given.has(g))) return 'terms must permute the parties\' own gifts';
+	for (const p of parties) if (terms[p] === s.seats[p].holding) return `${p} would keep their own gift`;
+	for (const g of given) if (s.gifts[g].locked) return `gift ${g} is locked`;
+	return null;
+}
+
+/** Re-validate at commit: ownership, locks, participation and the per-pass swap cap. */
+function commitProblem(s: GameState, o: { parties: readonly SeatId[]; terms: Readonly<Record<SeatId, GiftId>>; proposer: SeatId }): string | null {
+	const bad = termsProblem(s, o.proposer, { ...o.terms });
+	if (bad) return bad;
+	for (const p of o.parties) if ((s.swapsThisPass[p] ?? 0) >= s.limits.swapsPerPass) return `${p} already swapped this pass`;
+	return null;
+}
+
+/** Final, frozen results. Contributors appear only under the agreed reveal policy. */
+export function results(s: GameState) {
+	if (s.phase !== 'finale') return null;
+	return Object.values(s.seats)
+		.map((seat) => {
+			const gift = s.gifts[seat.holding!];
+			return {
+				seat: seat.id,
+				gift: gift.id,
+				steals: gift.steals,
+				contributor: s.limits.revealContributors ? gift.contributor : null,
+				rating: s.ratings[seat.id] ?? null
+			};
+		})
+		.sort((a, b) => a.seat.localeCompare(b.seat));
 }
 
 /** After an open, the next empty-handed seat in draft order acts; if none, the draft ends. */
@@ -207,13 +310,52 @@ export function apply(s: GameState, e: Event): GameState {
 		case 'DraftCompleted':
 			return { ...s, version: v, phase: 'negotiation', actor: null, deadline: null };
 		case 'PassStarted':
-			return { ...s, version: v, negotiationPass: e.pass, deadline: e.deadline };
+			return { ...s, version: v, negotiationPass: e.pass, deadline: e.deadline, swapsThisPass: {} };
+		case 'OfferProposed':
+			return {
+				...s,
+				version: v,
+				offers: {
+					...s.offers,
+					[e.offer]: { id: e.offer, proposer: e.seat, parties: e.parties, terms: e.terms, approvals: [e.seat], considering: [], expiresAt: e.expiresAt, status: 'open' }
+				}
+			};
+		case 'OfferSuperseded':
+			return offer(s, v, e.offer, { status: 'superseded', approvals: [] });
+		case 'OfferConsidered':
+			return offer(s, v, e.offer, { considering: [...s.offers[e.offer].considering, e.seat] });
+		case 'OfferAccepted':
+			return offer(s, v, e.offer, { approvals: [...s.offers[e.offer].approvals, e.seat] });
+		case 'OfferRejected':
+			return offer(s, v, e.offer, { status: 'rejected' });
+		case 'OfferExpired':
+			return offer(s, v, e.offer, { status: 'expired' });
+		case 'OfferFailed':
+			return offer(s, v, e.offer, { status: 'failed', failReason: e.reason });
+		case 'SwapCommitted': {
+			const seats = { ...s.seats };
+			const swaps = { ...s.swapsThisPass };
+			for (const [seat, gift] of Object.entries(e.terms)) {
+				seats[seat] = { ...seats[seat], holding: gift, deniedReclaim: null };
+				swaps[seat] = (swaps[seat] ?? 0) + 1;
+			}
+			const next = offer(s, v, e.offer, { status: 'committed' });
+			return { ...next, seats, swapsThisPass: swaps };
+		}
+		case 'Rated':
+			return { ...s, version: v, ratings: { ...s.ratings, [e.seat]: e.rating } };
 		case 'Finalized':
 			return { ...s, version: v, phase: 'finale', deadline: null };
 		case 'GameCancelled':
 			return { ...s, version: v, phase: 'cancelled', cancelReason: e.reason, actor: null, deadline: null };
 	}
 }
+
+const offer = (s: GameState, version: number, id: string, patch: Partial<GameState['offers'][string]>): GameState => ({
+	...s,
+	version,
+	offers: { ...s.offers, [id]: { ...s.offers[id], ...patch } }
+});
 
 export const replay = (events: readonly Event[], limits?: Partial<Limits>) => events.reduce(apply, createGame(limits));
 
