@@ -13,7 +13,7 @@ export type PublicView = {
 	phase: GameState['phase'];
 	version: number;
 	limits: Omit<GameState['limits'], never>;
-	seats: { id: SeatId; connected: boolean; holding: GiftId | null }[];
+	seats: { id: SeatId; connected: boolean; ready: boolean; holding: GiftId | null }[];
 	gifts: PublicGift[];
 	order: readonly SeatId[];
 	turn: number;
@@ -43,7 +43,7 @@ export function publicView(s: GameState): PublicView {
 		version: s.version,
 		limits: s.limits,
 		seats: Object.values(s.seats)
-			.map((x) => ({ id: x.id, connected: x.connected, holding: x.holding }))
+			.map((x) => ({ id: x.id, connected: x.connected, ready: x.ready, holding: x.holding }))
 			.sort((a, b) => a.id.localeCompare(b.id)),
 		gifts: Object.values(s.gifts)
 			.map((g) => ({ id: g.id, opened: g.opened, steals: g.steals, locked: g.locked, holder: holder.get(g.id) ?? null }))

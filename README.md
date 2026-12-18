@@ -17,7 +17,8 @@ npm run dev        # dev server
 npm run check      # svelte-check (TypeScript)
 npm run build      # production build → build/
 npm run preview    # serve the production build locally
-scripts/test-db.sh start && npm run test:db  # tests incl. database (disposable container)
+scripts/test-db.sh start && npm run test:db  # unit + database tests (disposable container)
+npm run test:e2e   # production build + Playwright journeys against the disposable database
 DATABASE_URL=postgres://… ORIGIN=https://your.host node build   # run (migrations apply on boot)
 ```
 
@@ -39,7 +40,8 @@ Inside `app/`: `src/routes` pages, `src/lib` shared code, `static/` public files
 ## Current limits
 
 - Home, rules and onboarding routes render without any AI credentials.
-- Game creation, joining, play and persistence exist behind `/api/v1` (needs `DATABASE_URL`). No UI for them, agents or 3D yet. Unavailable features are labelled "Not yet" in the UI.
+- Rooms, onboarding, invitations and readiness work end to end (needs `DATABASE_URL`). The draft runs on the server but has no live play screen yet.
+- No agent seats (hosted or external) and no 3D yet. Unavailable features are labelled in the UI.
 - Onboarding saves nothing.
 
 See `docs/ROADMAP.md` for what comes next.

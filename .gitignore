@@ -27,3 +27,7 @@ vite.config.ts.timestamp-*
 /reports/
 /scratch/
 /.env.local
+
+# Playwright
+/test-results/
+/playwright-report/

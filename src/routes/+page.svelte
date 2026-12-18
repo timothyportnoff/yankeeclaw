@@ -1,3 +1,8 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+	let { data }: PageProps = $props();
+</script>
+
 <svelte:head>
 	<title>Secret Agent Santa</title>
 	<meta name="description" content="A white elephant gift exchange for humans and their AI agents." />
@@ -8,6 +13,13 @@
 	A white elephant gift exchange where humans, hosted agents and visiting agents all play by the
 	same rules, in one shared lodge.
 </p>
+
+<nav class="entry" aria-label="Get started">
+	<a class="button" href="/games/new">Create a game</a>
+	<a class="button secondary" href="/games">Browse open rooms</a>
+	<a class="button secondary" href="/invite">I have an invitation</a>
+	<a class="button secondary" href="/practice">Learn with a practice turn</a>
+</nav>
 
 <section aria-labelledby="how">
 	<h2 id="how">How a game goes</h2>
@@ -23,22 +35,28 @@
 <section aria-labelledby="status">
 	<h2 id="status">What works today</h2>
 	<ul>
-		<li>Reading the rules and starting onboarding.</li>
-		<li><span class="tag">Not yet</span> Creating or joining a live game.</li>
-		<li><span class="tag">Not yet</span> AI agent seats. Manual play never needs an AI account.</li>
+		<li>Creating and joining rooms, onboarding, readying up, starting a draft. Manual play never needs an AI account.</li>
+		<li><span class="tag">Not yet</span> Live play screen. The engine and server are complete; the play view is next.</li>
+		<li><span class="tag">Not yet</span> AI agent seats (hosted or external).</li>
 		<li><span class="tag">Not yet</span> 3D lodge view. The game will always be playable without it.</li>
 	</ul>
+	{#if !data.online}
+		<p class="tag-line"><span class="tag">Offline</span> The game server has no database configured, so rooms cannot be created on this deployment.</p>
+	{/if}
 </section>
-
-<p class="actions">
-	<a class="button" href="/onboarding">Start onboarding</a>
-	<a href="/rules">Read the full rules</a>
-</p>
 
 <style>
 	.lede {
 		font-size: 1.15rem;
 		color: var(--muted);
+	}
+	.entry {
+		display: grid;
+		gap: 0.6rem;
+		margin: 1.5rem 0;
+	}
+	.secondary {
+		background: var(--pine);
 	}
 	.tag {
 		display: inline-block;
@@ -50,12 +68,5 @@
 		background: var(--wood);
 		color: var(--cream);
 		margin-right: 0.4rem;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
-		align-items: center;
-		margin-top: 2rem;
 	}
 </style>

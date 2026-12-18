@@ -9,7 +9,7 @@ import { lobbyCard, publicEvent, publicView, seatEvent, seatView } from '#lib/en
 import type { Command, GameState, SeatId } from '#lib/engine/types.js';
 import { ServiceError } from './api.js';
 import { can, controlledSeats, type GameFacts, type Membership } from './auth/authorize.js';
-import { redeemGrant } from './auth/grants.js';
+import { createGrant, redeemGrant } from './auth/grants.js';
 import type { Session } from './auth/session.js';
 import type { Sql, Tx } from './db/client.js';
 import { commitIn, createGameRow, loadEvents, type CommitResult } from './db/store.js';
@@ -39,6 +39,13 @@ export const createGameSchema = z.object({
 			revealContributors: z.boolean().optional()
 		})
 		.optional()
+});
+
+export const AVATARS = ['pip', 'fenn', 'bud', 'echo', 'rivet', 'frost', 'mochi', 'dash', 'maple'] as const;
+export const profileSchema = z.object({
+	avatar: z.enum(AVATARS).optional(),
+	preferences: z.string().trim().max(300).optional(),
+	controllerKind: z.enum(['manual']).optional() // hosted/external become selectable only once their services are verified
 });
 
 export const joinSchema = z.object({ role: z.enum(['player', 'spectator']).default('player'), invite: z.string().max(200).optional() });
@@ -89,8 +96,9 @@ async function facts(tx: Tx | Sql, gameId: string, lock = false) {
 		? await tx<GameRow[]>`select id, name, visibility, spectators_allowed, host_principal_id, version, state, created_at from games where id = ${gameId} for update`
 		: await tx<GameRow[]>`select id, name, visibility, spectators_allowed, host_principal_id, version, state, created_at from games where id = ${gameId}`;
 	if (!g) throw new ServiceError(404, 'not_found');
-	const rows = await tx<{ principal_id: string; role: Membership['role']; seat_id: string | null; controller_principal_id: string | null; left_at: Date | null }[]>`
-		select principal_id, role, seat_id, controller_principal_id, left_at from memberships where game_id = ${gameId}`;
+	const rows = await tx<{ principal_id: string; role: Membership['role']; seat_id: string | null; controller_principal_id: string | null; left_at: Date | null; avatar: string | null; preferences: string | null; controller_kind: string; display_name: string }[]>`
+		select m.principal_id, m.role, m.seat_id, m.controller_principal_id, m.left_at, m.avatar, m.preferences, m.controller_kind, p.display_name
+		from memberships m join principals p on p.id = m.principal_id where m.game_id = ${gameId}`;
 	const f: GameFacts = {
 		hostPrincipalId: g.host_principal_id,
 		visibility: g.visibility,
@@ -98,7 +106,7 @@ async function facts(tx: Tx | Sql, gameId: string, lock = false) {
 		phase: g.state.phase,
 		memberships: rows.map((r) => ({ principalId: r.principal_id, role: r.role, seatId: r.seat_id, controllerPrincipalId: r.controller_principal_id, left: r.left_at !== null }))
 	};
-	return { game: g, facts: f };
+	return { game: g, facts: f, rows };
 }
 
 const actorOf = (s: Session) => ({ principalId: s.principal.id, sessionId: s.id });
@@ -141,19 +149,26 @@ export async function discover(sql: Sql, cursor: string | null, limit: number) {
 
 export async function readGame(sql: Sql, session: Session | null, rawId: string) {
 	const gameId = gameIdOf(rawId);
-	const { game, facts: f } = await facts(sql, gameId);
+	const { game, facts: f, rows } = await facts(sql, gameId);
 	must(can(session?.principal ?? null, f, { type: 'read_public' }), session ? 403 : 401);
 	const mine = controlledSeats(f, session?.principal ?? null);
-	const me = session ? f.memberships.find((m) => m.principalId === session.principal.id && !m.left) : null;
+	const meRow = session ? rows.find((m) => m.principal_id === session.principal.id && m.left_at === null) : null;
 	const view = (mine.length === 1 && seatView(game.state, mine[0])) || publicView(game.state);
 	return {
 		id: game.id,
 		name: game.name,
 		visibility: game.visibility,
 		spectatorsAllowed: game.spectators_allowed,
-		role: me?.role ?? (session ? 'visitor' : 'anonymous'),
+		role: meRow?.role ?? (session ? 'visitor' : 'anonymous'),
 		isHost: !!session && game.host_principal_id === session.principal.id,
 		mySeats: mine,
+		// Public roster: names and avatars. Preferences stay with the seat owner.
+		roster: rows
+			.filter((r) => r.left_at === null && r.seat_id)
+			.map((r) => ({ seat: r.seat_id!, name: r.display_name, avatar: r.avatar, controllerKind: r.controller_kind, delegated: r.controller_principal_id !== null }))
+			.sort((a, b) => a.seat.localeCompare(b.seat, undefined, { numeric: true })),
+		spectators: rows.filter((r) => r.left_at === null && !r.seat_id).length,
+		me: meRow ? { avatar: meRow.avatar, preferences: meRow.preferences, controllerKind: meRow.controller_kind } : null,
 		view
 	};
 }
@@ -186,6 +201,16 @@ export async function join(sql: Sql, session: Session, rawId: string, input: z.i
 		void game;
 		return { seat: seatId, role };
 	});
+}
+
+/** Look up the game behind an invite token without consuming it, then join through the normal path. */
+export async function redeemInvite(sql: Sql, session: Session, token: string) {
+	const { hashToken } = await import('./auth/tokens.js');
+	const [g] = await sql<{ game_id: string }[]>`
+		select game_id from grants where token_hash = ${hashToken(token)} and kind = 'invite' and used_at is null and revoked_at is null and expires_at > now()`;
+	if (!g) throw new ServiceError(403, 'invalid_invite');
+	const r = await join(sql, session, g.game_id, { role: 'player', invite: token });
+	return { gameId: g.game_id, ...r };
 }
 
 export async function leave(sql: Sql, session: Session, rawId: string) {
@@ -261,6 +286,29 @@ export async function events(sql: Sql, session: Session | null, rawId: string, a
 	const rows = await loadEvents(sql, gameId, Math.max(0, after));
 	const seatId: SeatId | null = mine.length === 1 ? mine[0] : null;
 	return rows.slice(0, 500).map((r) => ({ version: r.version, event: seatId ? seatEvent(r.event, seatId) : publicEvent(r.event) }));
+}
+
+export async function updateProfile(sql: Sql, session: Session, rawId: string, input: z.infer<typeof profileSchema>) {
+	const gameId = gameIdOf(rawId);
+	const { facts: f } = await facts(sql, gameId);
+	const me = f.memberships.find((m) => m.principalId === session.principal.id && !m.left);
+	if (!me) throw new ServiceError(403, 'forbidden', 'not a member');
+	await sql`update memberships set
+		avatar = coalesce(${input.avatar ?? null}, avatar),
+		preferences = coalesce(${input.preferences ?? null}, preferences),
+		controller_kind = coalesce(${input.controllerKind ?? null}, controller_kind)
+		where game_id = ${gameId} and principal_id = ${session.principal.id}`;
+	return { ok: true };
+}
+
+export const INVITE_TTL_MS = 48 * 3600_000;
+/** Host creates a single-use invitation. The raw token is returned once; put it in a URL fragment, never a query string. */
+export async function createInvite(sql: Sql, session: Session, rawId: string, role: 'player' | 'spectator') {
+	const gameId = gameIdOf(rawId);
+	const { facts: f } = await facts(sql, gameId);
+	must(can(session.principal, f, { type: 'host' }));
+	const g = await createGrant(sql, { gameId, kind: 'invite', role, createdBy: session.principal.id, ttlMs: INVITE_TTL_MS });
+	return { token: g.token, expiresAt: g.expiresAt.toISOString() };
 }
 
 /** My own gift details (title etc.) — only for the seat's owner or controller. */
