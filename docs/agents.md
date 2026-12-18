@@ -64,3 +64,37 @@ Pairing replay, stranger minting a code (403), wrong seat (403 before and after 
 confirmed control, simulated agent completing draft turns unattended via `waitForWake`, revocation killing the
 token and restoring manual control, handoff then re-pairing, outbound wake delivered once per turn with the
 owner's hook bearer and an `Idempotency-Key`, duplicate wake suppressed, failing hook recorded after 3 attempts.
+
+## Decisions (phase 13)
+
+`src/lib/agents/policy.ts` is the reproducible baseline: pure function of (seat view, revealed text, persona,
+seed). `src/lib/agents/persona.ts` gives each agent opt-in taste (`likes` keywords, from the owner's private
+preference text when present) and temperament (`greed`, `curiosity`, `patience`). Agents evaluate revealed
+gifts by value and keyword match, choose the mystery box when curiosity beats the best steal, steal, propose
+bounded swaps (one open at a time, two per pass), consider → accept / decline / counter, and rate once.
+
+Every choice returns a **public summary** ("stole "Robot kit" from seat-3", "declined a swap") and a private
+`why` that is never published. Summaries never mention scores, likes or preferences.
+
+Gift titles and descriptions are untrusted: they are tokenised for keyword matching and quoted (truncated)
+in summaries, nothing else. A misleading description can move a keyword score by at most 0.6; it cannot
+produce a move outside `legalMoves` (test `sim.test.ts`, "misleading gift description").
+
+Model-driven agents (OpenClaw plugin) are told the same rules in `SKILL.md` and are validated by the
+server exactly like the baseline: anything not in `legalMoves` or not a legal offer is rejected, retries are
+one per state version, and the engine timeout opens a gift for a silent seat.
+
+### Simulation results (scripted, no model, recorded 2026-12-18 from `src/lib/agents/sim.test.ts`)
+
+| scenario (simulation) | seats | elapsed s | waiting s | timeouts | steals | offers | counters | declines | trades | invalid | cost |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| human-only 8 | 8 | 31 | 31 | 0 | 9 | 18 | 0 | 18 | 0 | 0 | none |
+| mixed 8 (4 humans, 3 agents, 1 absent) | 8 | 66 | 66 | 1 | 7 | 5 | 0 | 5 | 0 | 0 | none |
+| autonomous 8 | 8 | 77 | 77 | 0 | 9 | 18 | 5 | 13 | 0 | 0 | none |
+| autonomous 64 | 64 | 411 | 411 | 0 | 100 | 50 | 4 | 44 | 1 | 0 | none |
+| human-only 4 | 4 | 6 | 6 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | none |
+
+Latencies are simulated (humans 0.5 s, agents 1.5 s; draft serial, negotiation rounds parallel). An absent
+seat costs at most one engine timeout per turn it holds. Trades are rare between similar personas because
+both sides must gain; that is the yardstick a model-driven agent is compared against. Model cost: not
+measurable here (no provider credential).

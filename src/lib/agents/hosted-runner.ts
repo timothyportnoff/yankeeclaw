@@ -4,16 +4,13 @@
  * subscription. It pairs with a one-time code, keeps the seat token in memory only, and exits when the game
  * ends or the seat is taken back. Bundled to integrations/hosted-agent/run.mjs by `npm run build:hosted`.
  */
-import { chooseDraftMove, respondToOffers } from './policy.js';
+import { choose, type Choice, type Revealed } from './policy.js';
+import { personaFromPreferences, type Persona } from './persona.js';
 import type { SeatView } from '#lib/engine/projection.js';
 
-export type Decision = { type: string; [k: string]: unknown } | null;
-
-export function decide(view: SeatView, seed: number): Decision {
-	if (view.phase === 'draft') return chooseDraftMove(view, seed);
-	if (view.phase === 'negotiation') return respondToOffers(view, seed);
-	if (view.phase === 'finale' && view.rating === null) return { type: 'Rate', rating: 3 + (seed % 3) };
-	return null;
+/** The owner's private preferences (if any) shape the persona; they never appear in output. */
+export function decide(view: SeatView, seed: number, revealed: Revealed = {}, persona?: Persona): Choice {
+	return choose(view, seed, persona ?? personaFromPreferences(null, seed), revealed);
 }
 
 type Env = Record<string, string | undefined>;
@@ -41,6 +38,7 @@ export async function run(env: Env, log: (s: string) => void = console.log, fetc
 	log(`paired as ${seat} in ${gameId} (${paired.data.status})`);
 	let actions = 0;
 	let idle = 0;
+	let persona: Persona | undefined;
 	while (actions < maxTurns && idle < 720) {
 		const wake = await call('GET', '/agent/wake?wait=25', undefined, token);
 		if (wake.status === 401 || wake.status === 403) return log('seat taken back; exiting');
@@ -52,15 +50,17 @@ export async function run(env: Env, log: (s: string) => void = console.log, fetc
 		if (game.status !== 200) return log(`cannot read game (${game.status}); exiting`);
 		const view = game.data.view as SeatView;
 		if (view.phase === 'cancelled' || (view.phase === 'finale' && view.rating !== null)) return log(`game ${view.phase}; exiting`);
-		const d = decide(view, seed);
-		if (!d) {
+		persona ??= personaFromPreferences((game.data.me as { preferences?: string | null } | null)?.preferences, seed);
+		const c = decide(view, seed, (game.data.revealed as Revealed) ?? {}, persona);
+		if (!c) {
 			idle++;
 			continue;
 		}
 		idle = 0;
-		const r = await call('POST', `/games/${gameId}/actions`, { idempotencyKey: `hosted:${seat}:${view.version}:${d.type}`, command: { ...d, seat } }, token);
+		const r = await call('POST', `/games/${gameId}/actions`, { idempotencyKey: `hosted:${seat}:${view.version}:${c.command.type}`, command: { ...c.command, seat } }, token);
 		actions++;
-		log(r.data.ok ? `${d.type} ok (v${r.data.version})` : `${d.type} rejected: ${(r.data.rejection as { reason?: string } | undefined)?.reason ?? r.data.error ?? r.status}`);
+		// Public summary only; `c.why` stays private to this process.
+		log(r.data.ok ? `${c.command.type} ok (v${r.data.version}): ${c.summary}` : `${c.command.type} rejected: ${(r.data.rejection as { reason?: string } | undefined)?.reason ?? r.data.error ?? r.status}`);
 		if (!r.data.ok) await new Promise((res) => setTimeout(res, 1000));
 	}
 	log('action budget exhausted; exiting');

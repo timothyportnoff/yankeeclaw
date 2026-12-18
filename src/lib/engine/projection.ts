@@ -6,7 +6,7 @@
 import { legalMoves, results } from './engine.js';
 import type { GameState, GiftId, LegalMove, Offer, SeatId } from './types.js';
 
-export type PublicGift = { id: GiftId; opened: boolean; steals: number; locked: boolean; holder: SeatId | null };
+export type PublicGift = { id: GiftId; opened: boolean; steals: number; locked: boolean; holder: SeatId | null; /** Public once opened, like the gift itself. */ value: import('./limits.js').Money | null };
 export type PublicOffer = { id: string; parties: readonly SeatId[]; considering: readonly SeatId[]; approvedCount: number; status: Offer['status']; expiresAt: number };
 
 export type PublicView = {
@@ -46,7 +46,7 @@ export function publicView(s: GameState): PublicView {
 			.map((x) => ({ id: x.id, connected: x.connected, ready: x.ready, holding: x.holding }))
 			.sort((a, b) => a.id.localeCompare(b.id)),
 		gifts: Object.values(s.gifts)
-			.map((g) => ({ id: g.id, opened: g.opened, steals: g.steals, locked: g.locked, holder: holder.get(g.id) ?? null }))
+			.map((g) => ({ id: g.id, opened: g.opened, steals: g.steals, locked: g.locked, holder: holder.get(g.id) ?? null, value: g.opened ? g.value : null }))
 			.sort((a, b) => a.id.localeCompare(b.id)),
 		order: s.order,
 		turn: s.turn,

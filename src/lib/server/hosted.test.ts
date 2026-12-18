@@ -14,10 +14,11 @@ const URL = process.env.DATABASE_URL_TEST;
 describe('hosted runner decisions (pure)', () => {
 	const base = { phase: 'draft', me: 'seat-1', actor: 'seat-1', version: 3, legalMoves: [{ type: 'open', gift: 'g1' }], myOffers: [], rating: null } as unknown as SeatView;
 	it('opens when that is the only legal move, rates once at the finale, idles otherwise', () => {
-		expect(decide(base, 1)).toEqual({ type: 'Open', gift: 'g1' });
+		expect(decide(base, 1)!.command).toEqual({ type: 'Open', gift: 'g1' });
 		expect(decide({ ...base, actor: 'seat-2' }, 1)).toBeNull();
-		expect(decide({ ...base, phase: 'finale' }, 4)).toEqual({ type: 'Rate', rating: 4 });
-		expect(decide({ ...base, phase: 'finale', rating: 5 } as SeatView, 4)).toBeNull();
+		const finale = { ...base, phase: 'finale', seats: [{ id: 'seat-1', holding: 'g1', connected: true, ready: true }], gifts: [{ id: 'g1', opened: true, steals: 0, locked: false, holder: 'seat-1', value: { amountMinor: 2500, currency: 'USD' } }], limits: { budget: { amountMinor: 2500, currency: 'USD' } } } as unknown as SeatView;
+		expect(decide(finale, 4)!.command.type).toBe('Rate');
+		expect(decide({ ...finale, rating: 5 } as SeatView, 4)).toBeNull();
 	});
 });
 
