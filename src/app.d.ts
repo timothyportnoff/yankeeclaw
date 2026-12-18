@@ -1,12 +1,15 @@
-// See https://svelte.dev/docs/kit/types#app.d.ts
-// for information about these interfaces
+import type { Session } from '#lib/server/auth/session.js';
+
 declare global {
 	namespace App {
-		// interface Error {}
-		// interface Locals {}
-		// interface PageData {}
-		// interface PageState {}
-		// interface Platform {}
+		interface Error {
+			message: string;
+			id?: string;
+		}
+		interface Locals {
+			session: Session | null;
+			authVia: 'cookie' | 'bearer' | 'none';
+		}
 	}
 }
 

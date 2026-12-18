@@ -7,7 +7,7 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 03 Game rules and deterministic simulation — `src/lib/engine`, pure reducer, seeded order, timeouts, disconnect policy. Evidence: 19 vitest tests over 4–64 seats × 5 seeds; worst-case 64-seat draft 192 moves × 30 s = 96 min.
 - [x] 04 Negotiation and finale — offers/counters/consider/accept/reject/expire, 2- and 3-way derangement swaps, commit-time re-validation, 1 swap per seat per pass, finale freeze, reveal policy, voluntary ratings. Evidence: 8 vitest tests incl. competing offers, late acceptance, duplicate delivery, declined 3-way, mixed game.
 - [x] 05 Persistence and recoverability — PostgreSQL 17, SQL migrations, transactional `commitCommand`, idempotent decisions, holdings constraints. Evidence: 6 DB tests (`docs/persistence.md`).
-- [ ] 06 Identity, authorization and public safety — roles, projections, invites.
+- [x] 06 Identity, authorization and public safety — hashed sessions (cookie/bearer), single-use grants, pure permission matrix, public/seat/server projections, hooks with rate limit, CSRF origin check, redacted errors. Evidence: 36 matrix rows + projection leak tests + grant tests (`docs/security.md`).
 - [ ] 07 Authoritative game service — versioned API, durable timers.
 - [ ] 08 Mobile onboarding and lobby.
 - [ ] 09 Contributions and fulfillment.
@@ -19,4 +19,4 @@ One checklist. Tick a phase only with evidence in its row.
 - [ ] 15 3D lodge, robots and gifts.
 - [ ] 16 Public hosting review and release rehearsal.
 
-Next dependency: phase 06 (identity/authorization) builds on `principals`, `sessions`, `memberships`. Phase 02 still needs the robot GLBs.
+Next dependency: phase 07 (API) composes `commitCommand`, `can()` and projections behind `/api/v1`. Phase 02 still needs the robot GLBs.
