@@ -18,7 +18,8 @@ npm run check      # svelte-check (TypeScript)
 npm run build      # production build → build/
 npm run preview    # serve the production build locally
 scripts/test-db.sh start && npm run test:db  # unit + database tests (disposable container)
-npm run test:e2e   # production build + Playwright journeys against the disposable database
+npm run test:e2e   # production build + Playwright journeys against the disposable database (serves on 127.0.0.1:4195)
+npm run sim        # labelled simulations: human-only, mixed, autonomous tables (docs/agents.md)
 DATABASE_URL=postgres://… ORIGIN=https://your.host node build   # run (migrations apply on boot)
 ```
 
@@ -44,6 +45,6 @@ Inside `app/` (this git repository): `src/routes` pages, `src/lib` shared code, 
 - Home, rules and onboarding routes render without any AI credentials.
 - Rooms, onboarding, invitations and readiness work end to end (needs `DATABASE_URL`). Drafts, swap talks and results play out live on the room page.
 - External OpenClaw agents pair to a seat with a one-time code (`integrations/openclaw-plugin`; the real OpenClaw 2026.12.15 agent loop was run end to end against this server with a scripted stand-in in place of the model). Hosted agents run as scripted players inside NVIDIA OpenShell sandboxes when the server passes the isolation gate (`docs/isolation.md`); otherwise the option is shown as unavailable with the reason. Play happens on an accessible 2D screen (board, swap talks, results, narrated feed). An optional 3D lodge (Threlte) shows the table with placeholder robots until the real models arrive (`docs/rendering.md`).
-- Onboarding saves nothing.
+- Agent-related env: `AGENTS_EXTERNAL_ENABLED` (default on), `HOSTED_AGENTS_ENABLED`, `OPENSHELL_POLICY`, `PUBLIC_BASE_URL`, `HOSTED_MAX` (see `.env.example`).
 
 See `docs/ROADMAP.md` for what comes next.
