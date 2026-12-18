@@ -12,6 +12,9 @@
 	import Finale from '#lib/components/Finale.svelte';
 	import Countdown from '#lib/components/Countdown.svelte';
 	import { narrate, nextChoice } from '#lib/client/narrate.js';
+	import { onMount } from 'svelte';
+	import { prefersReducedMotion, webglAvailable } from '#lib/lodge/probe.js';
+	import type { LodgeGift, LodgeSeat } from '#lib/lodge/types.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -58,6 +61,25 @@
 			.reverse()
 	);
 	let cancelArmed = $state(false);
+	// Optional 3D lodge: decorative, client-only, loaded on request. Every action stays on the 2D board.
+	let webgl = $state(false);
+	let showLodge = $state(false);
+	let Lodge = $state<typeof import('#lib/lodge/Lodge.svelte').default | null>(null);
+	let selectedSeat = $state<string | null>(null);
+	onMount(() => (webgl = webglAvailable()));
+	async function toggleLodge() {
+		showLodge = !showLodge;
+		if (showLodge && !Lodge) Lodge = (await import('#lib/lodge/Lodge.svelte')).default;
+	}
+	let lodgeSeats = $derived<LodgeSeat[]>(
+		(game?.view.seats ?? []).map((s) => ({ id: s.id, name: names[s.id] ?? s.id, holding: s.holding, acting: game?.view.actor === s.id, mine: s.id === mySeat, agent: !!game?.roster.find((r) => r.seat === s.id)?.delegated, connected: s.connected }))
+	);
+	let lodgeGifts = $derived<LodgeGift[]>((game?.view.gifts ?? []).map((g) => ({ id: g.id, opened: g.opened, locked: g.locked, holder: g.holder, title: game?.revealed[g.id]?.title ?? null })));
+	let selectedInfo = $derived.by(() => {
+		if (!game || !selectedSeat) return null;
+		const s = game.view.seats.find((x) => x.id === selectedSeat);
+		return s ? `${names[s.id] ?? s.id}: ${s.holding ? (game.revealed[s.holding]?.title ? `holds “${game.revealed[s.holding].title}”` : 'holds a gift') : 'holds nothing yet'}${game.view.actor === s.id ? ' · acting now' : ''}` : null;
+	});
 
 	let readyMap = $derived.by(() => {
 		const m: Record<string, boolean> = {};
@@ -186,6 +208,20 @@
 			<section aria-labelledby="swaps">
 				<h2 id="swaps">Swap talks</h2>
 				<Negotiation view={game.view} revealed={game.revealed} names={names} mySeat={mySeat} {busy} onAct={act} />
+			</section>
+		{/if}
+		{#if webgl}
+			<section aria-labelledby="lodge">
+				<h2 id="lodge">Lodge</h2>
+				<button class="quiet" onclick={toggleLodge} aria-expanded={showLodge}>{showLodge ? 'Hide the lodge' : 'Show the lodge (3D, optional)'}</button>
+				{#if showLodge}
+					{#if Lodge}
+						<Lodge seats={lodgeSeats} gifts={lodgeGifts} mode="mixed" selected={selectedSeat} reducedMotion={prefersReducedMotion()} onSelect={(id) => (selectedSeat = id)} />
+						<p class="hint">{selectedInfo ?? 'Tap a robot to see who it is. Robots are placeholder shapes until the models arrive.'}</p>
+					{:else}
+						<p class="hint">Loading the lodge…</p>
+					{/if}
+				{/if}
 			</section>
 		{/if}
 		<section aria-labelledby="gifts">

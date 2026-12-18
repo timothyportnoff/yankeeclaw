@@ -25,6 +25,7 @@
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^26.6.12",
+		"@types/three": "^0.187.0",
 		"@vitest/coverage-v8": "^5.1.2",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
@@ -33,7 +34,10 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@threlte/core": "^8.7.0",
+		"@threlte/extras": "^9.25.1",
 		"postgres": "^4.3.0",
+		"three": "^0.187.0",
 		"zod": "^4.6.7"
 	}
 }

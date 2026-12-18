@@ -5,6 +5,7 @@ import { configDefaults } from 'vitest/config';
 
 export default defineConfig({
 	test: { exclude: [...configDefaults.exclude, 'e2e/**'] },
+	build: { chunkSizeWarningLimit: 900 }, // three.js is one lazily loaded chunk (~195 KB gzip), fetched only when the lodge opens
 	plugins: [
 		sveltekit({
 			compilerOptions: {
