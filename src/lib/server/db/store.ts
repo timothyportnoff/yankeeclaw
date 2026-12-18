@@ -1,7 +1,7 @@
 import { createGame, decide } from '#lib/engine/engine.js';
 import type { Limits } from '#lib/engine/limits.js';
 import type { Command, Event, GameState, Rejection } from '#lib/engine/types.js';
-import type { Sql } from './client.js';
+import type { Sql, Tx } from './client.js';
 
 export type Actor = { principalId: string; sessionId: string };
 
@@ -49,7 +49,20 @@ export async function commitCommand(
 	now: number,
 	expectedVersion?: number
 ): Promise<CommitResult> {
-	return sql.begin(async (tx) => {
+	return sql.begin((tx) => commitIn(tx, gameId, actor, idempotencyKey, cmd, now, expectedVersion));
+}
+
+/** Same as commitCommand but inside a caller-owned transaction (e.g. join = membership + AddSeat atomically). */
+export async function commitIn(
+	tx: Tx,
+	gameId: string,
+	actor: Actor,
+	idempotencyKey: string,
+	cmd: Command,
+	now: number,
+	expectedVersion?: number
+): Promise<CommitResult> {
+	{
 		const [game] = await tx<{ version: string; state: GameState }[]>`
 			select version, state from games where id = ${gameId} for update`;
 		if (!game) throw new Error('game not found');
@@ -93,7 +106,7 @@ export async function commitCommand(
 			version_after: result.ok ? result.version : version
 		})}`;
 		return result;
-	});
+	}
 }
 
 export async function recordRecovery(sql: Sql, kind: string, detail: Record<string, unknown> = {}, gameId: string | null = null) {

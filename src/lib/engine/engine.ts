@@ -74,17 +74,26 @@ function validate(s: GameState, cmd: Command, now: number): Event[] | Decision {
 			if (cmd.value.amountMinor > s.limits.budget.amountMinor) return reject(cmd.type, 'over_budget');
 			return [{ type: 'GiftSubmitted', seat: cmd.seat, gift: cmd.gift, value: cmd.value }];
 		}
+		case 'Ready': {
+			if (s.phase !== 'lobby') return reject(cmd.type, 'wrong_phase');
+			if (!s.seats[cmd.seat]) return reject(cmd.type, 'unknown_seat');
+			if (cmd.ready && !Object.values(s.gifts).some((g) => g.contributor === cmd.seat)) return reject(cmd.type, 'missing_gift');
+			if (s.seats[cmd.seat].ready === cmd.ready) return reject(cmd.type, 'duplicate');
+			return [{ type: 'SeatReady', seat: cmd.seat, ready: cmd.ready }];
+		}
 		case 'Start': {
 			if (s.phase !== 'lobby') return reject(cmd.type, 'wrong_phase');
 			const ids = Object.keys(s.seats).sort();
 			if (ids.length < LIMITS.minSeats || ids.length > LIMITS.maxSeats) return reject(cmd.type, 'seat_count');
 			const missing = ids.filter((id) => !Object.values(s.gifts).some((g) => g.contributor === id));
 			if (missing.length) return reject(cmd.type, 'missing_gift', missing.join(','));
+			const notReady = ids.filter((id) => !s.seats[id].ready);
+			if (notReady.length) return reject(cmd.type, 'not_ready', notReady.join(','));
 			const order = shuffle(ids, rng(cmd.seed));
 			return [
-				{ type: 'GameStarted', order },
+				{ type: 'GameStarted', order, seed: cmd.seed },
 				{ type: 'TurnStarted', turn: 1, seat: order[0], deadline: now + s.limits.turnMs }
-			].map((e) => (e.type === 'GameStarted' ? { ...e, seed: cmd.seed } : e)) as Event[];
+			];
 		}
 		case 'Open':
 		case 'Steal': {
@@ -263,7 +272,7 @@ export function apply(s: GameState, e: Event): GameState {
 			return {
 				...s,
 				version: v,
-				seats: { ...s.seats, [e.seat]: { id: e.seat, connected: true, holding: null, deniedReclaim: null } }
+				seats: { ...s.seats, [e.seat]: { id: e.seat, connected: true, ready: false, holding: null, deniedReclaim: null } }
 			};
 		case 'SeatRemoved': {
 			const { [e.seat]: _, ...seats } = s.seats;
@@ -273,10 +282,13 @@ export function apply(s: GameState, e: Event): GameState {
 		case 'GiftSubmitted': {
 			const gifts = Object.fromEntries(Object.entries(s.gifts).filter(([, g]) => g.contributor !== e.seat));
 			gifts[e.gift] = { id: e.gift, contributor: e.seat, value: e.value, opened: false, steals: 0, locked: false };
-			return { ...s, version: v, gifts };
+			// A changed gift needs a fresh ready confirmation.
+			return { ...s, version: v, gifts, seats: { ...s.seats, [e.seat]: { ...s.seats[e.seat], ready: false } } };
 		}
+		case 'SeatReady':
+			return { ...s, version: v, seats: { ...s.seats, [e.seat]: { ...s.seats[e.seat], ready: e.ready } } };
 		case 'GameStarted':
-			return { ...s, version: v, phase: 'draft', order: e.order, orderCursor: 0, seed: (e as { seed?: number }).seed ?? 0 };
+			return { ...s, version: v, phase: 'draft', order: e.order, orderCursor: 0, seed: e.seed };
 		case 'TurnStarted': {
 			const cursor = s.order.indexOf(e.seat);
 			return { ...s, version: v, turn: e.turn, actor: e.seat, deadline: e.deadline, orderCursor: cursor < 0 ? s.orderCursor : cursor };

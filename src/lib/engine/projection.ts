@@ -109,3 +109,24 @@ export function forbiddenKeys(value: unknown, forbidden: readonly string[], path
 	}
 	return [];
 }
+
+/** Event as the public audience may see it. Returns null for events that are entirely private. */
+export function publicEvent(e: import('./types.js').Event): import('./types.js').Event | Record<string, unknown> | null {
+	switch (e.type) {
+		case 'GiftSubmitted':
+			return { type: 'GiftSubmitted', seat: e.seat }; // which gift, and its value, stays hidden
+		case 'GameStarted':
+			return { type: 'GameStarted', order: e.order };
+		case 'OfferProposed':
+			return { type: 'OfferProposed', offer: e.offer, parties: e.parties, expiresAt: e.expiresAt };
+		default:
+			return e;
+	}
+}
+
+/** Event as one seat may see it: public view plus terms of offers it is party to. */
+export function seatEvent(e: import('./types.js').Event, seat: SeatId) {
+	if (e.type === 'GiftSubmitted' && e.seat === seat) return e;
+	if (e.type === 'OfferProposed' && e.parties.includes(seat)) return e;
+	return publicEvent(e);
+}

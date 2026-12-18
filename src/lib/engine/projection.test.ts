@@ -14,6 +14,7 @@ function game(n = 4) {
 	for (let i = 0; i < n; i++) {
 		run({ type: 'AddSeat', seat: `s${i}` });
 		run({ type: 'SubmitGift', seat: `s${i}`, gift: `g${i}`, value: { amountMinor: 100, currency: 'USD' } });
+		run({ type: 'Ready', seat: `s${i}`, ready: true });
 	}
 	run({ type: 'Start', seed: 5 });
 	let i = 0;

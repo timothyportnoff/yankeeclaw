@@ -8,6 +8,7 @@ export type Phase = 'lobby' | 'draft' | 'negotiation' | 'finale' | 'cancelled';
 export type Seat = {
 	id: SeatId;
 	connected: boolean;
+	ready: boolean;
 	/** Gift currently held, if any. */
 	holding: GiftId | null;
 	/** Gift just stolen from this seat; may not be reclaimed immediately. */
@@ -69,6 +70,7 @@ export type Command =
 	| { type: 'AddSeat'; seat: SeatId }
 	| { type: 'RemoveSeat'; seat: SeatId }
 	| { type: 'SubmitGift'; seat: SeatId; gift: GiftId; value: Money }
+	| { type: 'Ready'; seat: SeatId; ready: boolean }
 	| { type: 'Start'; seed: number }
 	| { type: 'Open'; seat: SeatId; gift: GiftId }
 	| { type: 'Steal'; seat: SeatId; gift: GiftId }
@@ -89,7 +91,8 @@ export type Event =
 	| { type: 'SeatAdded'; seat: SeatId }
 	| { type: 'SeatRemoved'; seat: SeatId }
 	| { type: 'GiftSubmitted'; seat: SeatId; gift: GiftId; value: Money }
-	| { type: 'GameStarted'; order: readonly SeatId[] }
+	| { type: 'SeatReady'; seat: SeatId; ready: boolean }
+	| { type: 'GameStarted'; order: readonly SeatId[]; seed: number }
 	| { type: 'TurnStarted'; turn: number; seat: SeatId; deadline: number }
 	| { type: 'GiftOpened'; seat: SeatId; gift: GiftId; auto: boolean }
 	| { type: 'GiftStolen'; seat: SeatId; from: SeatId; gift: GiftId; steals: number }
@@ -126,6 +129,7 @@ export type Rejection = {
 		| 'immediate_reclaim'
 		| 'seat_count'
 		| 'missing_gift'
+		| 'not_ready'
 		| 'over_budget'
 		| 'wrong_currency'
 		| 'duplicate'

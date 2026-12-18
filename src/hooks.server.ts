@@ -45,3 +45,23 @@ export const handleError: HandleServerError = ({ kind, error }) => {
 	console.error(`[${id}]`, error instanceof Error ? error.message : error);
 	return { message: 'Something went wrong', id };
 };
+
+/** Boot: recover durable timers and start the scheduler once per process. */
+export const init = async () => {
+	if (!hasDatabase()) return;
+	const g = globalThis as { __sasScheduler?: boolean };
+	if (g.__sasScheduler) return;
+	g.__sasScheduler = true;
+	try {
+		const { recoverTimers, startScheduler } = await import('#lib/server/timers.js');
+		const { listeners } = await import('#lib/server/game-service.js');
+		const { migrate } = await import('#lib/server/db/migrate.js');
+		const ran = await migrate(db());
+		if (ran.length) console.log(`migrations applied: ${ran.join(', ')}`);
+		const pending = await recoverTimers(db());
+		console.log(`scheduler: ${pending} pending timer(s) recovered`);
+		startScheduler(db(), (gameId, result) => listeners.forEach((l) => l({ gameId, result })));
+	} catch (e) {
+		console.error('scheduler failed to start', e instanceof Error ? e.message : e);
+	}
+};

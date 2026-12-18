@@ -19,6 +19,7 @@ function toNegotiation(n = 4, limits?: Parameters<typeof createGame>[0]) {
 	for (let i = 0; i < n; i++) {
 		run({ type: 'AddSeat', seat: `s${i}` });
 		run({ type: 'SubmitGift', seat: `s${i}`, gift: `g${i}`, value: { amountMinor: 1000, currency: 'USD' } });
+		run({ type: 'Ready', seat: `s${i}`, ready: true });
 	}
 	run({ type: 'Start', seed: 11 });
 	let i = 0;
@@ -186,6 +187,7 @@ function toNegotiationWithLock() {
 	for (let i = 0; i < 4; i++) {
 		run({ type: 'AddSeat', seat: `s${i}` });
 		run({ type: 'SubmitGift', seat: `s${i}`, gift: `g${i}`, value: { amountMinor: 1000, currency: 'USD' } });
+		run({ type: 'Ready', seat: `s${i}`, ready: true });
 	}
 	run({ type: 'Start', seed: 1 });
 	const first = s.actor!;

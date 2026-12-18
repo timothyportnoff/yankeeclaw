@@ -8,7 +8,7 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 04 Negotiation and finale — offers/counters/consider/accept/reject/expire, 2- and 3-way derangement swaps, commit-time re-validation, 1 swap per seat per pass, finale freeze, reveal policy, voluntary ratings. Evidence: 8 vitest tests incl. competing offers, late acceptance, duplicate delivery, declined 3-way, mixed game.
 - [x] 05 Persistence and recoverability — PostgreSQL 17, SQL migrations, transactional `commitCommand`, idempotent decisions, holdings constraints. Evidence: 6 DB tests (`docs/persistence.md`).
 - [x] 06 Identity, authorization and public safety — hashed sessions (cookie/bearer), single-use grants, pure permission matrix, public/seat/server projections, hooks with rate limit, CSRF origin check, redacted errors. Evidence: 36 matrix rows + projection leak tests + grant tests (`docs/security.md`).
-- [ ] 07 Authoritative game service — versioned API, durable timers.
+- [x] 07 Authoritative game service — `/api/v1` (session, games, join, leave, start, actions, events, gift, health, ready), zod validation, atomic final-seat admission, durable timers, boot migrations. Evidence: 7 service tests + curl smoke (`docs/api.md`).
 - [ ] 08 Mobile onboarding and lobby.
 - [ ] 09 Contributions and fulfillment.
 - [ ] 10 Live updates and replay.
@@ -19,4 +19,4 @@ One checklist. Tick a phase only with evidence in its row.
 - [ ] 15 3D lodge, robots and gifts.
 - [ ] 16 Public hosting review and release rehearsal.
 
-Next dependency: phase 07 (API) composes `commitCommand`, `can()` and projections behind `/api/v1`. Phase 02 still needs the robot GLBs.
+Next dependency: phase 08 (onboarding UI) consumes `/api/v1`. Phase 02 still needs the robot GLBs.

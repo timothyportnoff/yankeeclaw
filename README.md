@@ -18,7 +18,7 @@ npm run check      # svelte-check (TypeScript)
 npm run build      # production build → build/
 npm run preview    # serve the production build locally
 scripts/test-db.sh start && npm run test:db  # tests incl. database (disposable container)
-node build         # run the adapter-node output
+DATABASE_URL=postgres://… ORIGIN=https://your.host node build   # run (migrations apply on boot)
 ```
 
 ## Layout
@@ -39,7 +39,7 @@ Inside `app/`: `src/routes` pages, `src/lib` shared code, `static/` public files
 ## Current limits
 
 - Home, rules and onboarding routes render without any AI credentials.
-- No game creation, joining, persistence, agents or 3D yet. Unavailable features are labelled "Not yet" in the UI.
+- Game creation, joining, play and persistence exist behind `/api/v1` (needs `DATABASE_URL`). No UI for them, agents or 3D yet. Unavailable features are labelled "Not yet" in the UI.
 - Onboarding saves nothing.
 
 See `docs/ROADMAP.md` for what comes next.

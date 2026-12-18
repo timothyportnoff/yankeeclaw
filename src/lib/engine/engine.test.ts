@@ -18,6 +18,7 @@ function lobby(n: number, limits?: Parameters<typeof createGame>[0]) {
 	for (let i = 0; i < n; i++) {
 		run({ type: 'AddSeat', seat: `s${i}` });
 		run({ type: 'SubmitGift', seat: `s${i}`, gift: `g${i}`, value: { amountMinor: 2500, currency: 'USD' } });
+		run({ type: 'Ready', seat: `s${i}`, ready: true });
 	}
 	return { get state() { return s; }, run, events };
 }
@@ -131,6 +132,9 @@ describe('rejections', () => {
 		expect(decide(g.state, { type: 'Start', seed: 1 }, T0)).toMatchObject({ ok: false, rejection: { reason: 'seat_count' } });
 		g.run({ type: 'AddSeat', seat: 'late' });
 		expect(decide(g.state, { type: 'Start', seed: 1 }, T0)).toMatchObject({ ok: false, rejection: { reason: 'missing_gift', detail: 'late' } });
+		expect(decide(g.state, { type: 'Ready', seat: 'late', ready: true }, T0)).toMatchObject({ ok: false, rejection: { reason: 'missing_gift' } });
+		g.run({ type: 'SubmitGift', seat: 'late', gift: 'glate', value: { amountMinor: 1, currency: 'USD' } });
+		expect(decide(g.state, { type: 'Start', seed: 1 }, T0)).toMatchObject({ ok: false, rejection: { reason: 'not_ready', detail: 'late' } });
 		const full = lobby(64);
 		expect(decide(full.state, { type: 'AddSeat', seat: 'extra' }, T0)).toMatchObject({ ok: false, rejection: { reason: 'seat_count' } });
 	});

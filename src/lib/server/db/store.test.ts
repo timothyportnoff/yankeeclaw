@@ -35,6 +35,7 @@ describe.skipIf(!URL)('persistence (disposable database)', () => {
 		for (let i = 0; i < n; i++) {
 			await commitCommand(sql, id, actor(), `add${i}`, { type: 'AddSeat', seat: `s${i}` }, T0);
 			await commitCommand(sql, id, actor(), `gift${i}`, { type: 'SubmitGift', seat: `s${i}`, gift: `g${i}`, value: { amountMinor: 500, currency: 'USD' } }, T0);
+			await commitCommand(sql, id, actor(), `ready${i}`, { type: 'Ready', seat: `s${i}`, ready: true }, T0);
 		}
 		return id;
 	}
