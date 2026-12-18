@@ -29,8 +29,10 @@ export async function runDueTimers(sql: Sql, system: Actor, now = Date.now(), pu
 		const cmd: Command = t.kind === 'turn' ? { type: 'Timeout', turn: Number(t.turn) } : { type: 'AdvancePass' };
 		const key = `timer:${t.kind}:${t.turn}`;
 		const r = await commitCommand(sql, t.game_id, system, key, cmd, now);
-		if (r.ok) await syncTimer(sql, t.game_id, r.state);
-		else await sql`delete from timers where game_id = ${t.game_id} and fired_at is not null`;
+		if (r.ok) {
+			await syncTimer(sql, t.game_id, r.state);
+			if (r.state.phase === 'finale') await (await import('./game-service.js')).assignVirtualBuyers(sql, t.game_id);
+		} else await sql`delete from timers where game_id = ${t.game_id} and fired_at is not null`;
 		publish?.(t.game_id, r);
 	}
 	return fired;

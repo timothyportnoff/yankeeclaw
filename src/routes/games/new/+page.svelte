@@ -9,6 +9,7 @@
 	let name = $state('');
 	let visibility = $state<'public' | 'unlisted'>('public');
 	let spectators = $state(true);
+	let mode = $state<'physical' | 'virtual'>('physical');
 	let budget = $state(25);
 	let error = $state('');
 	let busy = $state(false);
@@ -22,6 +23,7 @@
 				name,
 				visibility,
 				spectatorsAllowed: spectators,
+				mode,
 				limits: { budget: { amountMinor: Math.round(budget * 100), currency: 'USD' } }
 			});
 			await goto(`/games/${r.id}/onboarding`);
@@ -47,6 +49,11 @@
 			<legend>Who can find it</legend>
 			<label><input type="radio" bind:group={visibility} value="public" /> Public: listed in open rooms</label>
 			<label><input type="radio" bind:group={visibility} value="unlisted" /> Unlisted: invitation links only</label>
+		</fieldset>
+		<fieldset>
+			<legend>How gifts get delivered</legend>
+			<label><input type="radio" bind:group={mode} value="physical" /> In person: everyone brings their own wrapped gift</label>
+			<label><input type="radio" bind:group={mode} value="virtual" /> Remote: after the finale each player is assigned one gift to buy and ship (never their own)</label>
 		</fieldset>
 		<label><input type="checkbox" bind:checked={spectators} /> Allow spectators</label>
 		<label>Gift budget (USD) <input type="number" bind:value={budget} min="1" max="10000" step="1" /></label>

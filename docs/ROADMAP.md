@@ -10,7 +10,7 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 06 Identity, authorization and public safety — hashed sessions (cookie/bearer), single-use grants, pure permission matrix, public/seat/server projections, hooks with rate limit, CSRF origin check, redacted errors. Evidence: 36 matrix rows + projection leak tests + grant tests (`docs/security.md`).
 - [x] 07 Authoritative game service — `/api/v1` (session, games, join, leave, start, actions, events, gift, health, ready), zod validation, atomic final-seat admission, durable timers, boot migrations. Evidence: 7 service tests + curl smoke (`docs/api.md`).
 - [x] 08 Mobile onboarding and lobby — create/browse/invite/practice entry points, cookie name gate, 6-step onboarding (avatar, controller with agents disabled, preferences, rules, gift, ready), host invites via URL fragment, searchable roster, local practice turn. Evidence: 5 Playwright journeys on Pixel 7 (fresh visitor, invite fresh/replay/expired, full room at 64, keyboard-only, WebGL-disabled at 360px).
-- [ ] 09 Contributions and fulfillment.
+- [x] 09 Contributions and fulfillment — physical/virtual modes, one contribution per seat, reveal on open, derangement buyer assignment at finale, manual purchase confirmation, strict command schemas, policies in `docs/fulfillment.md`. Evidence: 6 service tests + 4 engine tests + e2e draft start from host UI.
 - [ ] 10 Live updates and replay.
 - [ ] 11 External OpenClaw and agent gateway.
 - [ ] 12 Hosted agents and isolation.
@@ -19,4 +19,4 @@ One checklist. Tick a phase only with evidence in its row.
 - [ ] 15 3D lodge, robots and gifts.
 - [ ] 16 Public hosting review and release rehearsal.
 
-Next dependency: phase 09 (contributions) extends `gift_private` and SubmitGift; phase 10 (live updates) needs the `listeners` hook in game-service. Phase 02 still needs the robot GLBs.
+Next dependency: phase 10 (live updates) subscribes to `listeners` in game-service and needs the transport decision. Phase 02 still needs the robot GLBs.

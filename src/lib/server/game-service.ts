@@ -29,6 +29,7 @@ export const createGameSchema = z.object({
 	name: z.string().trim().min(1).max(60),
 	visibility: z.enum(['public', 'unlisted']).default('public'),
 	spectatorsAllowed: z.boolean().default(true),
+	mode: z.enum(['physical', 'virtual']).default('physical'),
 	limits: z
 		.object({
 			stealsPerGift: z.number().int().min(1).max(5).optional(),
@@ -52,16 +53,16 @@ export const joinSchema = z.object({ role: z.enum(['player', 'spectator']).defau
 
 /** Commands a client may send. Seat is always re-derived from the session; a mismatching seat is rejected. */
 export const clientCommandSchema = z.discriminatedUnion('type', [
-	z.object({ type: z.literal('Open'), seat, gift }),
-	z.object({ type: z.literal('Steal'), seat, gift }),
-	z.object({ type: z.literal('Propose'), seat, offer: offerId, terms: z.record(seat, gift) }),
-	z.object({ type: z.literal('Counter'), seat, offer: offerId, newOffer: offerId, terms: z.record(seat, gift) }),
-	z.object({ type: z.literal('Consider'), seat, offer: offerId }),
-	z.object({ type: z.literal('Accept'), seat, offer: offerId }),
-	z.object({ type: z.literal('Reject'), seat, offer: offerId }),
-	z.object({ type: z.literal('Rate'), seat, rating: z.number().int().min(1).max(5) }),
-	z.object({ type: z.literal('Ready'), seat, ready: z.boolean() }),
-	z.object({
+	z.strictObject({ type: z.literal('Open'), seat, gift }),
+	z.strictObject({ type: z.literal('Steal'), seat, gift }),
+	z.strictObject({ type: z.literal('Propose'), seat, offer: offerId, terms: z.record(seat, gift) }),
+	z.strictObject({ type: z.literal('Counter'), seat, offer: offerId, newOffer: offerId, terms: z.record(seat, gift) }),
+	z.strictObject({ type: z.literal('Consider'), seat, offer: offerId }),
+	z.strictObject({ type: z.literal('Accept'), seat, offer: offerId }),
+	z.strictObject({ type: z.literal('Reject'), seat, offer: offerId }),
+	z.strictObject({ type: z.literal('Rate'), seat, rating: z.number().int().min(1).max(5) }),
+	z.strictObject({ type: z.literal('Ready'), seat, ready: z.boolean() }),
+	z.strictObject({
 		type: z.literal('SubmitGift'),
 		seat,
 		value: money,
@@ -70,11 +71,11 @@ export const clientCommandSchema = z.discriminatedUnion('type', [
 		sourceUrl: z.string().url().max(500).optional(),
 		privateNote: z.string().trim().max(500).optional()
 	}),
-	z.object({ type: z.literal('Cancel'), reason: z.string().trim().max(120).default('cancelled by host') })
+	z.strictObject({ type: z.literal('Cancel'), reason: z.string().trim().max(120).default('cancelled by host') })
 ]);
 export type ClientCommand = z.infer<typeof clientCommandSchema>;
 
-export const actionSchema = z.object({
+export const actionSchema = z.strictObject({
 	idempotencyKey: z.string().min(1).max(64),
 	expectedVersion: z.number().int().min(0).optional(),
 	command: clientCommandSchema
@@ -86,6 +87,7 @@ type GameRow = {
 	visibility: 'public' | 'unlisted';
 	spectators_allowed: boolean;
 	host_principal_id: string;
+	mode: 'physical' | 'virtual';
 	version: string;
 	state: GameState;
 	created_at: Date;
@@ -93,8 +95,8 @@ type GameRow = {
 
 async function facts(tx: Tx | Sql, gameId: string, lock = false) {
 	const [g] = lock
-		? await tx<GameRow[]>`select id, name, visibility, spectators_allowed, host_principal_id, version, state, created_at from games where id = ${gameId} for update`
-		: await tx<GameRow[]>`select id, name, visibility, spectators_allowed, host_principal_id, version, state, created_at from games where id = ${gameId}`;
+		? await tx<GameRow[]>`select id, name, visibility, spectators_allowed, host_principal_id, mode, version, state, created_at from games where id = ${gameId} for update`
+		: await tx<GameRow[]>`select id, name, visibility, spectators_allowed, host_principal_id, mode, version, state, created_at from games where id = ${gameId}`;
 	if (!g) throw new ServiceError(404, 'not_found');
 	const rows = await tx<{ principal_id: string; role: Membership['role']; seat_id: string | null; controller_principal_id: string | null; left_at: Date | null; avatar: string | null; preferences: string | null; controller_kind: string; display_name: string }[]>`
 		select m.principal_id, m.role, m.seat_id, m.controller_principal_id, m.left_at, m.avatar, m.preferences, m.controller_kind, p.display_name
@@ -125,6 +127,7 @@ export async function createGame(sql: Sql, session: Session, input: z.infer<type
 	if (session.principal.kind !== 'human') throw new ServiceError(403, 'forbidden', 'only humans host games');
 	return sql.begin(async (tx) => {
 		const id = await createGameRow(tx as unknown as Sql, { name: input.name, hostPrincipalId: session.principal.id, visibility: input.visibility, spectatorsAllowed: input.spectatorsAllowed, limits: input.limits });
+		await tx`update games set mode = ${input.mode} where id = ${id}`;
 		const seatId = 'seat-1';
 		await tx`insert into memberships (game_id, principal_id, role, seat_id) values (${id}, ${session.principal.id}, 'host', ${seatId})`;
 		const r = await commitIn(tx, id, actorOf(session), 'create', { type: 'AddSeat', seat: seatId }, Date.now());
@@ -137,7 +140,7 @@ export async function discover(sql: Sql, cursor: string | null, limit: number) {
 	const n = Math.min(Math.max(limit || 20, 1), 50);
 	const before = cursor && !Number.isNaN(Date.parse(cursor)) ? new Date(cursor) : new Date('2999-01-01');
 	const rows = await sql<GameRow[]>`
-		select id, name, visibility, spectators_allowed, host_principal_id, version, state, created_at from games
+		select id, name, visibility, spectators_allowed, host_principal_id, mode, version, state, created_at from games
 		where visibility = 'public' and status = 'lobby' and created_at < ${before}
 		order by created_at desc limit ${n + 1}`;
 	const page = rows.slice(0, n);
@@ -154,13 +157,17 @@ export async function readGame(sql: Sql, session: Session | null, rawId: string)
 	const mine = controlledSeats(f, session?.principal ?? null);
 	const meRow = session ? rows.find((m) => m.principal_id === session.principal.id && m.left_at === null) : null;
 	const view = (mine.length === 1 && seatView(game.state, mine[0])) || publicView(game.state);
+	const isHost = !!session && game.host_principal_id === session.principal.id;
 	return {
 		id: game.id,
 		name: game.name,
 		visibility: game.visibility,
 		spectatorsAllowed: game.spectators_allowed,
+		mode: game.mode,
+		revealed: await revealedGifts(sql, gameId, game.state),
+		fulfillment: game.state.phase === 'finale' && game.mode === 'virtual' ? await myFulfillment(sql, gameId, mine, isHost) : null,
 		role: meRow?.role ?? (session ? 'visitor' : 'anonymous'),
-		isHost: !!session && game.host_principal_id === session.principal.id,
+		isHost,
 		mySeats: mine,
 		// Public roster: names and avatars. Preferences stay with the seat owner.
 		roster: rows
@@ -260,7 +267,10 @@ export async function act(sql: Sql, session: Session, rawId: string, input: z.in
 		if (r.ok) await syncTimer(tx, gameId, r.state);
 		return r;
 	});
-	if (result.ok && !result.replayed) publish(gameId, result);
+	if (result.ok && !result.replayed) {
+		if (result.state.phase === 'finale') await assignVirtualBuyers(sql, gameId);
+		publish(gameId, result);
+	}
 	const mine = input.command.type === 'Cancel' ? null : input.command.seat;
 	if (!result.ok) return { ok: false as const, rejection: result.rejection, version: result.version, replayed: result.replayed };
 	return { ok: true as const, version: result.version, replayed: result.replayed, events: result.events.map((e) => (mine ? seatEvent(e, mine) : publicEvent(e))) };
@@ -286,6 +296,53 @@ export async function events(sql: Sql, session: Session | null, rawId: string, a
 	const rows = await loadEvents(sql, gameId, Math.max(0, after));
 	const seatId: SeatId | null = mine.length === 1 ? mine[0] : null;
 	return rows.slice(0, 500).map((r) => ({ version: r.version, event: seatId ? seatEvent(r.event, seatId) : publicEvent(r.event) }));
+}
+
+/** Title and description of every opened gift. Public by the rules of the game; never the link, note or buyer. */
+async function revealedGifts(sql: Sql, gameId: string, s: GameState) {
+	const opened = Object.values(s.gifts).filter((g) => g.opened).map((g) => g.id);
+	if (!opened.length) return {};
+	const rows = await sql<{ gift_id: string; title: string; description: string }[]>`
+		select gift_id, title, description from gift_private where game_id = ${gameId} and gift_id in ${sql(opened)}`;
+	return Object.fromEntries(rows.map((r) => [r.gift_id, { title: r.title, description: r.description }]));
+}
+
+/** Virtual mode: what I must buy (and for whom), plus for the host an overview without links. */
+async function myFulfillment(sql: Sql, gameId: string, mine: string[], isHost: boolean) {
+	const rows = await sql<{ seat_id: string; gift_id: string; title: string; description: string; source_url: string | null; buyer_seat_id: string | null; purchase_confirmed_at: Date | null }[]>`
+		select gp.seat_id, gp.gift_id, gp.title, gp.description, gp.source_url, gp.buyer_seat_id, gp.purchase_confirmed_at
+		from gift_private gp where gp.game_id = ${gameId} and gp.buyer_seat_id is not null`;
+	const holders = await sql<{ seat_id: string; gift_id: string }[]>`select seat_id, gift_id from holdings where game_id = ${gameId}`;
+	const holderOf = new Map(holders.map((h) => [h.gift_id, h.seat_id]));
+	const toBuy = rows
+		.filter((r) => mine.includes(r.buyer_seat_id!))
+		.map((r) => ({ gift: r.gift_id, recipient: holderOf.get(r.gift_id) ?? null, title: r.title, description: r.description, sourceUrl: r.source_url, confirmed: r.purchase_confirmed_at !== null }));
+	const overview = isHost ? rows.map((r) => ({ gift: r.gift_id, recipient: holderOf.get(r.gift_id) ?? null, buyer: r.buyer_seat_id, confirmed: r.purchase_confirmed_at !== null })) : null;
+	return { toBuy, overview };
+}
+
+/** Called after a commit that reached the finale in a virtual room. Idempotent: assigns only unassigned gifts. */
+export async function assignVirtualBuyers(sql: Sql, gameId: string) {
+	const [g] = await sql<{ mode: string; state: GameState }[]>`select mode, state from games where id = ${gameId}`;
+	if (!g || g.mode !== 'virtual' || g.state.phase !== 'finale') return 0;
+	const { assignBuyers } = await import('#lib/engine/fulfillment.js');
+	let n = 0;
+	for (const a of assignBuyers(g.state)) {
+		const r = await sql`update gift_private set buyer_seat_id = ${a.buyer} where game_id = ${gameId} and gift_id = ${a.gift} and buyer_seat_id is null`;
+		n += r.count;
+	}
+	return n;
+}
+
+/** A buyer confirms, by hand, that they have purchased the gift. No automation ever purchases. */
+export async function confirmPurchase(sql: Sql, session: Session, rawId: string, giftId: string) {
+	const gameId = gameIdOf(rawId);
+	const { facts: f } = await facts(sql, gameId);
+	const mine = controlledSeats(f, session.principal);
+	const r = await sql`update gift_private set purchase_confirmed_at = now()
+		where game_id = ${gameId} and gift_id = ${giftId} and buyer_seat_id in ${sql(mine.length ? mine : ['-'])} and purchase_confirmed_at is null`;
+	if (r.count !== 1) throw new ServiceError(403, 'forbidden', 'not your purchase or already confirmed');
+	return { ok: true };
 }
 
 export async function updateProfile(sql: Sql, session: Session, rawId: string, input: z.infer<typeof profileSchema>) {
