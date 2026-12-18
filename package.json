@@ -13,6 +13,7 @@
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"test": "vitest run",
+		"test:db": "DATABASE_URL_TEST=$(scripts/test-db.sh url) vitest run",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
@@ -20,11 +21,15 @@
 		"@sveltejs/adapter-node": "^6.0.7",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^26.6.12",
 		"@vitest/coverage-v8": "^5.1.2",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
+	},
+	"dependencies": {
+		"postgres": "^4.3.0"
 	}
 }

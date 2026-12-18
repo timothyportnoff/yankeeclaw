@@ -17,6 +17,7 @@ npm run dev        # dev server
 npm run check      # svelte-check (TypeScript)
 npm run build      # production build → build/
 npm run preview    # serve the production build locally
+scripts/test-db.sh start && npm run test:db  # tests incl. database (disposable container)
 node build         # run the adapter-node output
 ```
 
