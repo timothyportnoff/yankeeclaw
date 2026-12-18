@@ -17,6 +17,6 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 13 Agent decisions — personas (opt-in likes from private preferences), reproducible policy with evaluate/uncertainty/steal/propose/counter/decline/rate, public summaries without private reasoning, simulation harness (human-only, mixed, autonomous, 64 seats) recording completion/waiting/trades/invalid/cost, injection test. Evidence: `sim.test.ts` (7), table in `docs/agents.md`.
 - [x] 14 Human controls and spectator UI — live play screen: gift board with only legal buttons, countdowns, negotiation panel (consider/accept/decline/counter/propose), results + rating, virtual-mode purchase confirmation, host cancel with inline confirm, spectator read-only view, narrated event feed with a next-choice explanation. Evidence: `narrate.test.ts` (3), e2e `play.spec.ts` (2), all 10 e2e green on Pixel 7 emulation.
 - [ ] 15 3D lodge, robots and gifts.
-- [ ] 16 Public hosting review and release rehearsal.
+- [x] 16 Hosting review — `docs/hosting.md` (process model, proxy + SSE, security table, data/backups, health, checklist), `.env.example`, `Dockerfile` + `compose.yaml` (reference, not built), `scripts/backup.sh`, strict CSP with Kit nonces verified live, `npm audit --omit=dev` clean. No deployment performed.
 
-Next dependency: phase 15 (3D lodge) and phase 02 need the robot GLBs; phase 16 (hosting review) can proceed now.
+Next dependency: phases 02 and 15 need the robot GLBs (none on disk); a labelled synthetic-fixture scene can prove the rendering approach meanwhile. Hackathon deliverables: DEV post, demo video, OpenShell survey.

@@ -1,0 +1,22 @@
+# Self-hosting reference. Put real values in ../secrets/app.env and ../secrets/db.env. Not started by any script here.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: ../secrets/db.env          # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    volumes:
+      - ../data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: ../secrets/app.env         # see .env.example
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"            # terminate TLS in your reverse proxy; keep SSE buffering off
