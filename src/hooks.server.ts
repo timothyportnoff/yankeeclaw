@@ -38,9 +38,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-/** Redacted errors: a short code and an id for the server log, never stack traces or query text. */
-export const handleError: HandleServerError = ({ error, status, message }) => {
+/** Redacted errors: unknown errors become a short message plus an id for the server log, never stack traces or query text. */
+export const handleError: HandleServerError = ({ kind, error }) => {
+	if (kind !== 'unknown') return; // app/framework/validation errors already carry a safe message
 	const id = Math.random().toString(36).slice(2, 10);
-	console.error(`[${id}]`, status, error instanceof Error ? error.message : error);
-	return { message: status >= 500 ? 'Something went wrong' : message, id };
+	console.error(`[${id}]`, error instanceof Error ? error.message : error);
+	return { message: 'Something went wrong', id };
 };
