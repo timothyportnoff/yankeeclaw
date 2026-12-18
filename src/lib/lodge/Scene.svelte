@@ -199,8 +199,8 @@
 	$effect(() => {
 		const r = Math.max(3, seats.length * 0.18);
 		const cam = camera.current as THREE.PerspectiveCamera;
-		cam.position.set(0, r * 0.9 + 2.5, r * 1.9 + 2);
-		cam.lookAt(0, 0.6, 0);
+		cam.position.set(0, r * 0.75 + 1.4, r * 1.45 + 1.6);
+		cam.lookAt(0, 0.5, 0);
 		invalidate();
 	});
 

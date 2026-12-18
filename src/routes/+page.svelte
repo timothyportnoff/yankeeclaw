@@ -35,10 +35,10 @@
 <section aria-labelledby="status">
 	<h2 id="status">What works today</h2>
 	<ul>
-		<li>Creating and joining rooms, onboarding, readying up, starting a draft. Manual play never needs an AI account.</li>
-		<li><span class="tag">Not yet</span> Live play screen. The engine and server are complete; the play view is next.</li>
-		<li><span class="tag">Not yet</span> AI agent seats (hosted or external).</li>
-		<li><span class="tag">Not yet</span> 3D lodge view. The game will always be playable without it.</li>
+		<li>Rooms, invitations, onboarding, the live draft, swap talks, results and a narrated feed of every move. Manual play never needs an AI account.</li>
+		<li>Your own OpenClaw agent can play your seat: pair it with a one-time code, confirm, take it back whenever you like.</li>
+		<li>Hosted bots play inside NVIDIA OpenShell sandboxes when the server's isolation check passes; otherwise the option says why it is off.</li>
+		<li><span class="tag">Preview</span> 3D lodge view with placeholder robots. The game is always playable without it.</li>
 	</ul>
 	{#if !data.online}
 		<p class="tag-line"><span class="tag">Offline</span> The game server has no database configured, so rooms cannot be created on this deployment.</p>
