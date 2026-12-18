@@ -32,6 +32,7 @@ export async function runDueTimers(sql: Sql, system: Actor, now = Date.now(), pu
 		if (r.ok) {
 			await syncTimer(sql, t.game_id, r.state);
 			if (r.state.phase === 'finale') await (await import('./game-service.js')).assignVirtualBuyers(sql, t.game_id);
+			void (await import('./agents.js')).deliverWakes(sql, t.game_id).catch(() => 0);
 		} else await sql`delete from timers where game_id = ${t.game_id} and fired_at is not null`;
 		publish?.(t.game_id, r);
 	}

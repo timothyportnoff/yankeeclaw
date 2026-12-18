@@ -3,5 +3,7 @@ import { hasDatabase } from '#lib/server/env.js';
 
 export const load: LayoutServerLoad = ({ locals }) => ({
 	principal: locals.session?.principal ?? null,
-	online: hasDatabase()
+	online: hasDatabase(),
+	// Operators flip this only after verifying an external agent end to end on their deployment.
+	externalAgents: process.env.AGENTS_EXTERNAL_ENABLED === 'true'
 });

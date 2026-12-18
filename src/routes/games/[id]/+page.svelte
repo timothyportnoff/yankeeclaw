@@ -5,6 +5,7 @@
 	import NameGate from '#lib/components/NameGate.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Roster from '#lib/components/Roster.svelte';
+	import DelegationPanel from '#lib/components/DelegationPanel.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -144,6 +145,10 @@
 		<h2 id="seats">Seats</h2>
 		<Roster roster={game.roster} ready={game.view.phase === 'lobby' ? readyMap : {}} actor={game.view.actor} mine={game.mySeats} />
 	</section>
+
+	{#if data.externalAgents && game.mySeats.length === 1 && game.view.phase !== 'finale' && game.view.phase !== 'cancelled'}
+		<DelegationPanel gameId={game.id} seat={game.mySeats[0]} delegation={game.delegation} />
+	{/if}
 
 	{#if game.role !== 'visitor' && game.role !== 'anonymous'}
 		<p><button class="quiet" disabled={busy} onclick={leave}>Leave this room</button></p>

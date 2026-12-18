@@ -176,6 +176,7 @@ export async function readGame(sql: Sql, session: Session | null, rawId: string)
 			.sort((a, b) => a.seat.localeCompare(b.seat, undefined, { numeric: true })),
 		spectators: rows.filter((r) => r.left_at === null && !r.seat_id).length,
 		me: meRow ? { avatar: meRow.avatar, preferences: meRow.preferences, controllerKind: meRow.controller_kind } : null,
+		delegation: meRow?.seat_id ? await (await import('./agents.js')).delegationFor(sql, gameId, meRow.seat_id) : null,
 		view
 	};
 }
@@ -253,6 +254,7 @@ export async function start(sql: Sql, session: Session, rawId: string) {
 		return r;
 	});
 	publish(gameId, result);
+	void (await import('./agents.js')).deliverWakes(sql, gameId).catch(() => 0);
 	return { version: result.ok ? result.version : null };
 }
 
@@ -276,6 +278,7 @@ export async function act(sql: Sql, session: Session, rawId: string, input: z.in
 	if (result.ok && !result.replayed) {
 		if (result.state.phase === 'finale') await assignVirtualBuyers(sql, gameId);
 		publish(gameId, result);
+		void (await import('./agents.js')).deliverWakes(sql, gameId).catch(() => 0);
 	}
 	const mine = input.command.type === 'Cancel' ? null : input.command.seat;
 	if (!result.ok) return { ok: false as const, rejection: result.rejection, version: result.version, replayed: result.replayed };

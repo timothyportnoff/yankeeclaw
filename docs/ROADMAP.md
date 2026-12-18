@@ -12,11 +12,11 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 08 Mobile onboarding and lobby — create/browse/invite/practice entry points, cookie name gate, 6-step onboarding (avatar, controller with agents disabled, preferences, rules, gift, ready), host invites via URL fragment, searchable roster, local practice turn. Evidence: 5 Playwright journeys on Pixel 7 (fresh visitor, invite fresh/replay/expired, full room at 64, keyboard-only, WebGL-disabled at 360px).
 - [x] 09 Contributions and fulfillment — physical/virtual modes, one contribution per seat, reveal on open, derangement buyer assignment at finale, manual purchase confirmation, strict command schemas, policies in `docs/fulfillment.md`. Evidence: 6 service tests + 4 engine tests + e2e draft start from host UI.
 - [x] 10 Live updates and replay — HTTPS commands + SSE stream with version ids, audience projection at send time, catch-up from the durable log, gap→snapshot resync, revocation on leave/expiry, bounded buffers, per-principal cap; lobby updates live. Evidence: 6 stream tests + 2 client tests + e2e two phones and a spectator (`docs/live.md`).
-- [ ] 11 External OpenClaw and agent gateway.
+- [x] 11 External OpenClaw and agent gateway — pairing grants, owner confirmation, revocation, handoff, long-poll wake + optional webhook, simulated test double, real OpenClaw plugin + skill verified loading in 2026.12.15. **Gap:** no unattended real-model run (no provider credential; local model needs more RAM). UI option stays disabled behind `AGENTS_EXTERNAL_ENABLED`. Evidence: 3 gateway tests, `docs/agents.md`.
 - [ ] 12 Hosted agents and isolation.
 - [ ] 13 Agent decisions and social gameplay.
 - [ ] 14 Human controls and spectator experience.
 - [ ] 15 3D lodge, robots and gifts.
 - [ ] 16 Public hosting review and release rehearsal.
 
-Next dependency: phase 11 (OpenClaw gateway) needs a verified OpenClaw install; pairing uses `pair` grants and bearer sessions already in place. Phase 02 still needs the robot GLBs.
+Next dependency: phase 12 (hosted agents) needs an OpenShell runtime and a model provider; phase 13 can proceed with the baseline policy and simulated agents. Phase 02 still needs the robot GLBs.

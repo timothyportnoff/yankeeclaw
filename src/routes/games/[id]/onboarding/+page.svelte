@@ -123,7 +123,11 @@
 		<div class="options">
 			<label class="opt"><input type="radio" checked disabled /> <span><strong>Me, manually</strong><br /><small>No AI account needed. You act on your own turns.</small></span></label>
 			<label class="opt disabled"><input type="radio" disabled /> <span><strong>Hosted agent</strong> <em>unavailable</em><br /><small>Not offered until the hosted runtime and its isolation are verified on this server.</small></span></label>
-			<label class="opt disabled"><input type="radio" disabled /> <span><strong>My own external agent (OpenClaw)</strong> <em>unavailable</em><br /><small>Pairing is enabled once the agent gateway is live. You will never be asked for a provider key.</small></span></label>
+			{#if data.externalAgents}
+				<label class="opt"><input type="radio" disabled /> <span><strong>My own external agent (OpenClaw)</strong><br /><small>Finish onboarding as manual first, then pair your agent from the room page. You will never be asked for a provider key.</small></span></label>
+			{:else}
+				<label class="opt disabled"><input type="radio" disabled /> <span><strong>My own external agent (OpenClaw)</strong> <em>unavailable</em><br /><small>Disabled on this server until an OpenClaw agent has been verified end to end. You will never be asked for a provider key.</small></span></label>
+			{/if}
 		</div>
 		<div class="nav">
 			<button class="quiet" onclick={() => go(1)}>Back</button>

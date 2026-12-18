@@ -32,6 +32,7 @@ DATABASE_URL=postgres://… ORIGIN=https://your.host node build   # run (migrati
   data/       runtime data, private
   prompts/    agent prompt sources
   secrets/    credentials, private, never committed
+  integrations/openclaw-plugin/   OpenClaw plugin + skill (not part of the web build)
 ```
 
 Inside `app/`: `src/routes` pages, `src/lib` shared code, `static/` public files,
@@ -41,7 +42,7 @@ Inside `app/`: `src/routes` pages, `src/lib` shared code, `static/` public files
 
 - Home, rules and onboarding routes render without any AI credentials.
 - Rooms, onboarding, invitations and readiness work end to end (needs `DATABASE_URL`). The draft runs on the server but has no live play screen yet.
-- No agent seats (hosted or external) and no 3D yet. Unavailable features are labelled in the UI.
+- External OpenClaw agents can pair to a seat through the API (`integrations/openclaw-plugin`, verified to load in OpenClaw 2026.12.15). The UI option is disabled until `AGENTS_EXTERNAL_ENABLED=true`, because no real model-driven run has been demonstrated yet. No hosted agents, no 3D yet.
 - Onboarding saves nothing.
 
 See `docs/ROADMAP.md` for what comes next.
