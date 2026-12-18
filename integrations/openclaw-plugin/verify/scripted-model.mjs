@@ -68,7 +68,8 @@ createServer((req, res) => {
 			let j = {};
 			try { j = JSON.parse(body || '{}'); } catch {}
 			const p = plan(j.messages ?? [], j.tools ?? []);
-			log(`chat: ${(j.messages ?? []).length} msgs, ${(j.tools ?? []).length} tools, stream=${!!j.stream} → ${p.tool ? `${p.tool} ${JSON.stringify(p.args)}` : `text "${p.text?.slice(0, 80)}"`}`);
+			const shown = JSON.stringify(p.args ?? {}).replace(/"code":"[^"]+"/, '"code":"<redacted>"'); // never print pairing codes or tokens
+			log(`chat: ${(j.messages ?? []).length} msgs, ${(j.tools ?? []).length} tools, stream=${!!j.stream} → ${p.tool ? `${p.tool} ${shown}` : `text "${p.text?.slice(0, 80)}"`}`);
 			if (j.stream) {
 				res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
 				return res.end(completion(p, true));
