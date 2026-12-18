@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { api, describeError, refresh } from '#lib/client/api.js';
+	import { subscribe } from '#lib/client/live.js';
 	import NameGate from '#lib/components/NameGate.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Roster from '#lib/components/Roster.svelte';
@@ -12,6 +13,26 @@
 	let busy = $state(false);
 	let inviteUrl = $state('');
 	let copied = $state(false);
+
+	let liveState = $state<'live' | 'reconnecting' | 'closed'>('reconnecting');
+	// Live updates: any committed event refreshes this page's data; gaps resync through the same reload.
+	$effect(() => {
+		const id = game?.id;
+		if (!id) return;
+		const sub = subscribe(id, game!.view.version, {
+			onEvent: () => {
+				liveState = 'live';
+				void refresh();
+			},
+			onResync: async () => {
+				liveState = 'live';
+				await refresh();
+				return game?.view.version ?? 0;
+			},
+			onClosed: () => (liveState = 'closed')
+		});
+		return () => sub.stop();
+	});
 
 	let readyMap = $derived.by(() => {
 		const m: Record<string, boolean> = {};
@@ -68,6 +89,7 @@
 {:else}
 	<h1>{game.name}</h1>
 	<p class="meta">
+		<span class="live {liveState}" aria-live="polite">{liveState === 'live' ? 'Live' : liveState === 'closed' ? 'Disconnected' : 'Connecting'}</span> ·
 		{game.view.seats.length} of 64 seats · {readyCount} ready · {game.spectators} watching ·
 		{#if game.view.phase === 'lobby'}waiting in the lobby{:else}phase: {game.view.phase}{/if}
 	</p>
@@ -159,5 +181,16 @@
 	}
 	section {
 		margin-top: 1.5rem;
+	}
+	.live {
+		font-weight: 700;
+	}
+	.live.live::before {
+		content: '● ';
+		color: var(--pine);
+	}
+	.live.closed::before {
+		content: '○ ';
+		color: var(--ember);
 	}
 </style>

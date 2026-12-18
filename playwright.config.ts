@@ -12,7 +12,7 @@ export default defineConfig({
 	reporter: [['list']],
 	use: { baseURL: `http://localhost:${PORT}`, ...devices['Pixel 7'], trace: 'retain-on-failure' },
 	webServer: {
-		command: `DATABASE_URL='${DB}' ORIGIN=http://localhost:${PORT} PORT=${PORT} node build`,
+		command: `RATE_LIMIT_API=100000 RATE_LIMIT_PAGES=100000 DATABASE_URL='${DB}' ORIGIN=http://localhost:${PORT} PORT=${PORT} node build`,
 		port: PORT,
 		reuseExistingServer: false,
 		timeout: 30_000

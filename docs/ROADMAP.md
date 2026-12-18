@@ -11,7 +11,7 @@ One checklist. Tick a phase only with evidence in its row.
 - [x] 07 Authoritative game service — `/api/v1` (session, games, join, leave, start, actions, events, gift, health, ready), zod validation, atomic final-seat admission, durable timers, boot migrations. Evidence: 7 service tests + curl smoke (`docs/api.md`).
 - [x] 08 Mobile onboarding and lobby — create/browse/invite/practice entry points, cookie name gate, 6-step onboarding (avatar, controller with agents disabled, preferences, rules, gift, ready), host invites via URL fragment, searchable roster, local practice turn. Evidence: 5 Playwright journeys on Pixel 7 (fresh visitor, invite fresh/replay/expired, full room at 64, keyboard-only, WebGL-disabled at 360px).
 - [x] 09 Contributions and fulfillment — physical/virtual modes, one contribution per seat, reveal on open, derangement buyer assignment at finale, manual purchase confirmation, strict command schemas, policies in `docs/fulfillment.md`. Evidence: 6 service tests + 4 engine tests + e2e draft start from host UI.
-- [ ] 10 Live updates and replay.
+- [x] 10 Live updates and replay — HTTPS commands + SSE stream with version ids, audience projection at send time, catch-up from the durable log, gap→snapshot resync, revocation on leave/expiry, bounded buffers, per-principal cap; lobby updates live. Evidence: 6 stream tests + 2 client tests + e2e two phones and a spectator (`docs/live.md`).
 - [ ] 11 External OpenClaw and agent gateway.
 - [ ] 12 Hosted agents and isolation.
 - [ ] 13 Agent decisions and social gameplay.
@@ -19,4 +19,4 @@ One checklist. Tick a phase only with evidence in its row.
 - [ ] 15 3D lodge, robots and gifts.
 - [ ] 16 Public hosting review and release rehearsal.
 
-Next dependency: phase 10 (live updates) subscribes to `listeners` in game-service and needs the transport decision. Phase 02 still needs the robot GLBs.
+Next dependency: phase 11 (OpenClaw gateway) needs a verified OpenClaw install; pairing uses `pair` grants and bearer sessions already in place. Phase 02 still needs the robot GLBs.

@@ -23,7 +23,7 @@ The permission matrix is pure code in `src/lib/server/auth/authorize.ts` and is 
 
 ## Request hardening (`src/hooks.server.ts`)
 
-- Rate limit per IP (in-memory token bucket; single-process limitation noted in code).
+- Rate limit per IP (in-memory token bucket, 1200/min default via `RATE_LIMIT_API` / `RATE_LIMIT_PAGES`; single-process limitation noted in code).
 - CSRF: cookie-authenticated POST/PUT/PATCH/DELETE must carry an `Origin` equal to ours. SvelteKit's own
   form-origin check stays on. Bearer requests skip the check (not CSRF-able).
 - Headers: `Referrer-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`.

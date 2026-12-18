@@ -232,6 +232,12 @@ export async function leave(sql: Sql, session: Session, rawId: string) {
 		const cmd: Command = game.state.phase === 'lobby' ? { type: 'RemoveSeat', seat: me.seatId } : { type: 'Disconnect', seat: me.seatId };
 		const r = await commitIn(tx, gameId, actorOf(session), `leave:${Date.now()}`, cmd, Date.now());
 		if (r.ok) await syncTimer(tx, gameId, r.state);
+		return r;
+	}).then(async (r) => {
+		// Membership changed: close this principal's streams, then tell everyone else.
+		const { revokeStreams } = await import('./live.js');
+		revokeStreams(gameId, session.principal.id);
+		if (r && typeof r === 'object' && 'ok' in r && r.ok) publish(gameId, r as CommitResult);
 		return { ok: true };
 	});
 }
@@ -366,6 +372,15 @@ export async function createInvite(sql: Sql, session: Session, rawId: string, ro
 	must(can(session.principal, f, { type: 'host' }));
 	const g = await createGrant(sql, { gameId, kind: 'invite', role, createdBy: session.principal.id, ttlMs: INVITE_TTL_MS });
 	return { token: g.token, expiresAt: g.expiresAt.toISOString() };
+}
+
+/** Which audience a session gets on a game: a seat it controls, or the public view. Throws when it may not read. */
+export async function audienceFor(sql: Sql, session: Session | null, rawId: string): Promise<{ seat: string | null }> {
+	const gameId = gameIdOf(rawId);
+	const { facts: f } = await facts(sql, gameId);
+	must(can(session?.principal ?? null, f, { type: 'read_public' }), session ? 403 : 401);
+	const mine = controlledSeats(f, session?.principal ?? null);
+	return { seat: mine.length === 1 ? mine[0] : null };
 }
 
 /** My own gift details (title etc.) — only for the seat's owner or controller. */

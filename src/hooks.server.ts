@@ -5,10 +5,13 @@ import { allow } from '#lib/server/ratelimit.js';
 
 export const SESSION_COOKIE = 'sas_session';
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+// Per-IP budgets. A whole party often shares one home router, so these are generous; RATE_LIMIT_API overrides.
+const API_PER_MIN = Number(process.env.RATE_LIMIT_API ?? 1200);
+const PAGE_PER_MIN = Number(process.env.RATE_LIMIT_PAGES ?? 1200);
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const ip = event.getClientAddress();
-	if (!allow(`ip:${ip}`, event.url.pathname.startsWith('/api/') ? 240 : 600)) {
+	if (!allow(`ip:${ip}`, event.url.pathname.startsWith('/api/') ? API_PER_MIN : PAGE_PER_MIN)) {
 		return new Response(JSON.stringify({ error: 'rate_limited' }), { status: 429, headers: { 'content-type': 'application/json' } });
 	}
 
