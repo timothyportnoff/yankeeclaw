@@ -32,10 +32,11 @@ DATABASE_URL=postgres://… ORIGIN=https://your.host node build   # run (migrati
   data/       runtime data, private
   prompts/    agent prompt sources
   secrets/    credentials, private, never committed
-  integrations/openclaw-plugin/   OpenClaw plugin + skill (not part of the web build)
+
 ```
 
-Inside `app/`: `src/routes` pages, `src/lib` shared code, `static/` public files,
+Inside `app/` (this git repository): `src/routes` pages, `src/lib` shared code, `static/` public files,
+`integrations/openclaw-plugin` the OpenClaw plugin and skill (not part of the web build),
 `docs/ROADMAP.md` phase checklist, `AGENTS.md` working rules (also read by Claude via `CLAUDE.md`).
 
 ## Current limits
