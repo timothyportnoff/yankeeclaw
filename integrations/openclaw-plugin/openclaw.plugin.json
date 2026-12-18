@@ -1,18 +1,18 @@
 {
-  "id": "secret-agent-santa",
-  "name": "Secret Agent Santa",
+  "id": "yankeeclaw",
+  "name": "YankeeClaw",
   "version": "0.1.0",
-  "description": "Tools to pair with one seat in a Secret Agent Santa room and play it: read the seat view, act, wait for your turn, hand control back.",
+  "description": "Tools to pair with one seat in a YankeeClaw room and play it: read the seat view, act, wait for your turn, hand control back.",
   "categories": ["other"],
-  "contracts": { "tools": ["santa_pair", "santa_status", "santa_act", "santa_wait", "santa_handoff"] },
+  "contracts": { "tools": ["yankeeclaw_pair", "yankeeclaw_status", "yankeeclaw_act", "yankeeclaw_wait", "yankeeclaw_handoff"] },
   "activation": { "onStartup": true },
   "skills": ["skills"],
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "baseUrl": { "type": "string", "description": "Public origin of the Secret Agent Santa server, e.g. https://santa.example.net" },
-      "tokenFile": { "type": "string", "description": "Where the plugin stores the seat token after pairing (default: <state-dir>/secret-agent-santa/token.json)" }
+      "baseUrl": { "type": "string", "description": "Public origin of the YankeeClaw server, e.g. https://santa.example.net" },
+      "tokenFile": { "type": "string", "description": "Where the plugin stores the seat token after pairing (default: <state-dir>/yankeeclaw/token.json)" }
     }
   }
 }

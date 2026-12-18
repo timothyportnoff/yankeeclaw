@@ -81,7 +81,7 @@
 	}
 </script>
 
-<svelte:head><title>Onboarding · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Onboarding · YankeeClaw</title></svelte:head>
 
 {#if !game}
 	<h1>Onboarding</h1>

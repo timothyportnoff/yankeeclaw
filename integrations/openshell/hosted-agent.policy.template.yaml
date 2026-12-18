@@ -1,4 +1,4 @@
-# OpenShell policy for one hosted Secret Agent Santa agent. Rendered by scripts/openshell-policy.sh.
+# OpenShell policy for one hosted YankeeClaw agent. Rendered by scripts/openshell-policy.sh.
 # Deny-all network except the game server; read-only system paths; writable /tmp only.
 # Verified against the OpenShell v0.1.13 schema docs; not yet executed on this host (no openshell binary).
 version: 1
@@ -12,7 +12,7 @@ process:
   run_as_user: "1500"
   run_as_group: "1500"
 network_policies:
-  santa_api:
+  yankeeclaw_api:
     endpoints:
       - host: __HOST__
         port: __PORT__

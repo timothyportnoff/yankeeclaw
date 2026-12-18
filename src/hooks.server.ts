@@ -3,7 +3,7 @@ import { db, hasDatabase } from '#lib/server/env.js';
 import { resolveSession } from '#lib/server/auth/session.js';
 import { allow } from '#lib/server/ratelimit.js';
 
-export const SESSION_COOKIE = 'sas_session';
+export const SESSION_COOKIE = 'yc_session';
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 // Per-IP budgets. A whole party often shares one home router, so these are generous; RATE_LIMIT_API overrides.
 const API_PER_MIN = Number(process.env.RATE_LIMIT_API ?? 1200);

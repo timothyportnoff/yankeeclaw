@@ -1,13 +1,13 @@
 #!/usr/bin/env sh
 # Proves isolation for the hosted-agent sandbox: allowed host reachable, any other host denied, denial logged.
-# usage: scripts/openshell-verify.sh <santa-base-url>   (requires the openshell CLI and a running gateway)
+# usage: scripts/openshell-verify.sh <yankeeclaw-base-url>   (requires the openshell CLI and a running gateway)
 set -eu
 url="${1:?usage: openshell-verify.sh <base-url>}"
-name="sas-verify-$(date +%s)"
+name="yankeeclaw-verify-$(date +%s)"
 pol="${TMPDIR:-/tmp}/$name.yaml"
 "$(dirname "$0")/openshell-policy.sh" "$url" > "$pol"
 openshell policy lint "$pol"
-image="${SANTA_SANDBOX_IMAGE:-docker.io/library/node:22-slim}"
+image="${YANKEECLAW_SANDBOX_IMAGE:-docker.io/library/node:22-slim}"
 echo "# 1. allowed: GET $url/api/v1/health from inside the sandbox"
 openshell sandbox create --name "$name" --from "$image" --policy "$pol" --cpu 500m --memory 256Mi --detach -- sleep 120
 openshell sandbox exec -n "$name" --timeout 30 -- node -e "fetch('$url/api/v1/health').then(r=>{console.log('allowed status',r.status);process.exit(r.ok?0:1)})"

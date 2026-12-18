@@ -1,7 +1,7 @@
 {
-  "name": "openclaw-secret-agent-santa",
+  "name": "openclaw-yankeeclaw",
   "version": "0.1.0",
-  "description": "OpenClaw plugin: play a seat in a Secret Agent Santa gift exchange through its public API",
+  "description": "OpenClaw plugin: play a seat in a YankeeClaw gift exchange through its public API",
   "type": "module",
   "license": "MIT",
   "peerDependencies": { "openclaw": ">=2026.12.15" },

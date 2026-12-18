@@ -16,7 +16,7 @@ The permission matrix is pure code in `src/lib/server/auth/authorize.ts` and is 
 
 ## Authentication
 
-- Humans: opaque 256-bit session token in an `HttpOnly; SameSite=Lax; Secure; Path=/` cookie (`sas_session`).
+- Humans: opaque 256-bit session token in an `HttpOnly; SameSite=Lax; Secure; Path=/` cookie (`yc_session`).
 - Agents: the same token type as `Authorization: Bearer`. Issued when a `pair` grant is redeemed. 24 h TTL.
 - Only SHA-256 hashes are stored (`sessions.token_hash`, `grants.token_hash`). Tokens never appear in URLs or logs.
 - Grants (`invite`, `pair`) are single-use and expiring; redemption is one atomic `update … returning`.

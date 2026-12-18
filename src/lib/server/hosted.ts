@@ -17,14 +17,14 @@ export async function admitHosted(sql: Sql, session: Session, gameId: string, se
 	if (!iso.available) throw new ServiceError(503, 'isolation_unavailable', iso.reason);
 	const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from delegations where kind = 'hosted' and status in ('pending','active')`;
 	if (n >= HOSTED_MAX) throw new ServiceError(429, 'hosted_capacity');
-	const name = `sas-${gameId.slice(0, 8)}-${seat}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+	const name = `yc-${gameId.slice(0, 8)}-${seat}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
 	const grant = await createPairingCode(sql, session, gameId, seat, { hosted: true, sandbox: name });
 	try {
 		await createSandbox(name, {
-			SANTA_BASE_URL: process.env.PUBLIC_BASE_URL!,
-			SANTA_PAIR_CODE: grant.code,
-			SANTA_AGENT_NAME: 'Hosted bot (scripted)',
-			SANTA_SEED: String((Date.now() % 100000) + 1)
+			YANKEECLAW_BASE_URL: process.env.PUBLIC_BASE_URL!,
+			YANKEECLAW_PAIR_CODE: grant.code,
+			YANKEECLAW_AGENT_NAME: 'Hosted bot (scripted)',
+			YANKEECLAW_SEED: String((Date.now() % 100000) + 1)
 		});
 	} catch (e) {
 		await revokeGrant(sql, grant.id, gameId);

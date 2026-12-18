@@ -1,7 +1,7 @@
 # API v1
 
 Base path `/api/v1`. JSON in and out. Bodies are capped at 16 KiB; lists at 50 items. Humans authenticate
-with the `sas_session` cookie, agents with `Authorization: Bearer <token>`. Cookie-authenticated mutations
+with the `yc_session` cookie, agents with `Authorization: Bearer <token>`. Cookie-authenticated mutations
 must send an `Origin` header equal to the site origin. Errors are `{ "error": "<code>", "message"?: string }`
 and never contain stack traces, SQL or tokens. All ids below are synthetic.
 

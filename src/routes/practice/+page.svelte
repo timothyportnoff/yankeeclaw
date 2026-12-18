@@ -73,7 +73,7 @@
 	botTurns();
 </script>
 
-<svelte:head><title>Practice turn · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Practice turn · YankeeClaw</title></svelte:head>
 
 <h1>Practice turn</h1>
 <Notice>This table is a local simulation. Three robots play with you using the real rules. Nothing is saved or sent.</Notice>

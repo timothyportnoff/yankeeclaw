@@ -23,7 +23,7 @@
 	}
 </script>
 
-<svelte:head><title>Open rooms · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Open rooms · YankeeClaw</title></svelte:head>
 
 <h1>Open rooms</h1>
 {#if data.error === 'offline'}

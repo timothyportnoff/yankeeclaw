@@ -27,7 +27,7 @@ export function setOpenShellExec(e: Exec | null) {
 export type IsolationStatus = { available: boolean; reason: string; version?: string };
 let cached: { at: number; value: IsolationStatus } | null = null;
 
-export const SANDBOX_IMAGE = process.env.SANTA_SANDBOX_IMAGE ?? 'docker.io/library/node:22-slim';
+export const SANDBOX_IMAGE = process.env.YANKEECLAW_SANDBOX_IMAGE ?? 'docker.io/library/node:22-slim';
 export const RUNNER_PATH = resolve(process.env.HOSTED_RUNNER ?? 'integrations/hosted-agent/run.mjs');
 
 /** Admission gate. Hosted seats are offered only while every check passes; cached for 30 s. */
@@ -59,7 +59,7 @@ async function probe(): Promise<IsolationStatus> {
 export async function createSandbox(name: string, env: Record<string, string>) {
 	const code = await readFile(RUNNER_PATH, 'utf8');
 	const args = ['sandbox', 'create', '--name', name, '--from', SANDBOX_IMAGE, '--policy', process.env.OPENSHELL_POLICY!, '--cpu', '500m', '--memory', '256Mi', '--detach', '--no-keep'];
-	for (const [k, v] of Object.entries({ ...env, SANTA_RUN: '1' })) args.push('--env', `${k}=${v}`);
+	for (const [k, v] of Object.entries({ ...env, YANKEECLAW_RUN: '1' })) args.push('--env', `${k}=${v}`);
 	args.push('--', 'node', '--input-type=module', '-e', code);
 	const r = await exec('openshell', args, { timeoutMs: 330_000 });
 	if (r.code !== 0) throw new Error(`sandbox create failed (${r.code}): ${r.stderr.slice(0, 300)}`);

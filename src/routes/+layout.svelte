@@ -11,7 +11,7 @@
 
 <a class="skip" href="#main">Skip to content</a>
 <header>
-	<a href="/" class="brand">Secret Agent Santa</a>
+	<a href="/" class="brand">YankeeClaw</a>
 	<nav aria-label="Primary">
 		<a href="/onboarding">Join</a>
 		<a href="/rules">Rules</a>

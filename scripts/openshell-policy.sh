@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Render the hosted-agent OpenShell policy for one game server origin.
-# usage: scripts/openshell-policy.sh https://santa.example.net > ../secrets/openshell-policy.yaml
+# usage: scripts/openshell-policy.sh https://yankeeclaw.example.net > ../secrets/openshell-policy.yaml
 set -eu
 url="${1:?usage: openshell-policy.sh <base-url>}"
 host=$(printf '%s' "$url" | sed -E 's#^[a-z]+://##; s#/.*##; s#:.*##')

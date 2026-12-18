@@ -16,11 +16,11 @@ export function decide(view: SeatView, seed: number, revealed: Revealed = {}, pe
 type Env = Record<string, string | undefined>;
 
 export async function run(env: Env, log: (s: string) => void = console.log, fetchFn: typeof fetch = fetch) {
-	const base = (env.SANTA_BASE_URL ?? '').replace(/\/$/, '');
-	const code = env.SANTA_PAIR_CODE;
-	const seed = Number(env.SANTA_SEED ?? 7) | 0;
-	const maxTurns = Number(env.SANTA_MAX_ACTIONS ?? 500);
-	if (!base || !code) throw new Error('SANTA_BASE_URL and SANTA_PAIR_CODE are required');
+	const base = (env.YANKEECLAW_BASE_URL ?? '').replace(/\/$/, '');
+	const code = env.YANKEECLAW_PAIR_CODE;
+	const seed = Number(env.YANKEECLAW_SEED ?? 7) | 0;
+	const maxTurns = Number(env.YANKEECLAW_MAX_ACTIONS ?? 500);
+	if (!base || !code) throw new Error('YANKEECLAW_BASE_URL and YANKEECLAW_PAIR_CODE are required');
 	const call = async (method: string, path: string, body?: unknown, token?: string) => {
 		const res = await fetchFn(`${base}/api/v1${path}`, {
 			method,
@@ -30,7 +30,7 @@ export async function run(env: Env, log: (s: string) => void = console.log, fetc
 		});
 		return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 	};
-	const paired = await call('POST', '/pair', { code, agentName: env.SANTA_AGENT_NAME ?? 'Hosted bot (scripted)' });
+	const paired = await call('POST', '/pair', { code, agentName: env.YANKEECLAW_AGENT_NAME ?? 'Hosted bot (scripted)' });
 	if (paired.status !== 201) throw new Error(`pairing failed: ${paired.data.error ?? paired.status}`);
 	const token = paired.data.token as string;
 	const gameId = paired.data.gameId as string;
@@ -67,7 +67,7 @@ export async function run(env: Env, log: (s: string) => void = console.log, fetc
 }
 
 // Entry point when executed directly (bundled file or `node -e`).
-const isMain = typeof process !== 'undefined' && (process.argv[1]?.endsWith('run.mjs') || process.env.SANTA_RUN === '1');
+const isMain = typeof process !== 'undefined' && (process.argv[1]?.endsWith('run.mjs') || process.env.YANKEECLAW_RUN === '1');
 if (isMain) {
 	run(process.env).catch((e) => {
 		console.error(String(e?.message ?? e));

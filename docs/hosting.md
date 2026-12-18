@@ -1,6 +1,6 @@
 # Hosting review (phase 16)
 
-No deployment was performed. This is what an operator needs to run Secret Agent Santa safely.
+No deployment was performed. This is what an operator needs to run YankeeClaw safely.
 
 ## Process model
 

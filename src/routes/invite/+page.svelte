@@ -33,7 +33,7 @@
 	}
 </script>
 
-<svelte:head><title>Invitation · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Invitation · YankeeClaw</title></svelte:head>
 
 <h1>Invitation</h1>
 {#if !data.online}

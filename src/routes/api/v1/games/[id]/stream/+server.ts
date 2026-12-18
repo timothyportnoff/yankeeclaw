@@ -12,7 +12,7 @@ export const GET: RequestHandler = ({ params, locals, url, request, cookies }) =
 		const session = requireSession(locals);
 		const audience = await audienceFor(sql, session, params.id); // throws 403/404 like a read
 		const after = Number(request.headers.get('last-event-id') ?? url.searchParams.get('after') ?? 0) || 0;
-		const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1] ?? cookies.get('sas_session');
+		const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1] ?? cookies.get('yc_session');
 		let body: ReadableStream<Uint8Array>;
 		try {
 			body = createStream({

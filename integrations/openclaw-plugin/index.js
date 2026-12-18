@@ -1,4 +1,4 @@
-// OpenClaw native plugin for Secret Agent Santa. Verified against openclaw 2026.12.15 (plugin-sdk/plugin-entry).
+// OpenClaw native plugin for YankeeClaw. Verified against openclaw 2026.12.15 (plugin-sdk/plugin-entry).
 // Game rules live on the server; this file only moves JSON between the agent and the public API.
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -9,7 +9,7 @@ const text = (s, details) => ({ content: [{ type: 'text', text: s }], details })
 
 function tokenPath(api) {
 	const cfg = api.pluginConfig ?? {};
-	return cfg.tokenFile ?? join(process.env.OPENCLAW_STATE_DIR ?? join(homedir(), '.openclaw'), 'secret-agent-santa', 'token.json');
+	return cfg.tokenFile ?? join(process.env.OPENCLAW_STATE_DIR ?? join(homedir(), '.openclaw'), 'yankeeclaw', 'token.json');
 }
 async function loadSeat(api) {
 	try {
@@ -25,7 +25,7 @@ async function saveSeat(api, seat) {
 }
 function baseUrl(api) {
 	const u = api.pluginConfig?.baseUrl;
-	if (!u) throw new Error('plugins.entries.secret-agent-santa.config.baseUrl is not set');
+	if (!u) throw new Error('plugins.entries.yankeeclaw.config.baseUrl is not set');
 	return String(u).replace(/\/$/, '');
 }
 async function call(api, method, path, body, token) {
@@ -41,12 +41,12 @@ async function call(api, method, path, body, token) {
 const str = (description) => ({ type: 'string', description });
 
 export default definePluginEntry({
-	id: 'secret-agent-santa',
-	name: 'Secret Agent Santa',
-	description: 'Pair with one seat in a Secret Agent Santa room and play it through the public API',
+	id: 'yankeeclaw',
+	name: 'YankeeClaw',
+	description: 'Pair with one seat in a YankeeClaw room and play it through the public API',
 	register(api) {
 		api.registerTool({
-			name: 'santa_pair',
+			name: 'yankeeclaw_pair',
 			description: 'Redeem a one-time pairing code the seat owner gave you. Stores the seat token locally. The owner must still confirm in their UI.',
 			parameters: { type: 'object', additionalProperties: false, required: ['code', 'agentName'], properties: { code: str('pairing code from the owner'), agentName: str('name shown to the room') } },
 			async execute(_id, p) {
@@ -57,12 +57,12 @@ export default definePluginEntry({
 			}
 		});
 		api.registerTool({
-			name: 'santa_status',
+			name: 'yankeeclaw_status',
 			description: 'Read your seat view: phase, whose turn, deadline (epoch ms), your legal moves, offers you are party to, revealed gifts. Call this before every decision.',
 			parameters: { type: 'object', additionalProperties: false, properties: {} },
 			async execute() {
 				const s = await loadSeat(api);
-				if (!s) return text('Not paired. Ask the owner for a pairing code and call santa_pair.');
+				if (!s) return text('Not paired. Ask the owner for a pairing code and call yankeeclaw_pair.');
 				const r = await call(api, 'GET', `/games/${s.gameId}`, undefined, s.token);
 				if (r.status !== 200) return text(`Cannot read the game: ${r.data.error ?? r.status}. Your pairing may have been revoked.`, r.data);
 				const v = r.data.view;
@@ -75,7 +75,7 @@ export default definePluginEntry({
 			}
 		});
 		api.registerTool({
-			name: 'santa_act',
+			name: 'yankeeclaw_act',
 			description: 'Submit one legal move for your seat. type: Open|Steal (gift) or Propose|Counter|Consider|Accept|Reject (offer, terms) or Rate. The server validates everything.',
 			parameters: {
 				type: 'object',
@@ -96,11 +96,11 @@ export default definePluginEntry({
 				const command = { ...p, seat: s.seat };
 				const r = await call(api, 'POST', `/games/${s.gameId}/actions`, { idempotencyKey: `oc-${id}`.slice(0, 64), command }, s.token);
 				if (r.data.ok) return text(`Accepted: ${p.type} (version ${r.data.version}).`, r.data);
-				return text(`Rejected: ${r.data.rejection?.reason ?? r.data.error ?? r.status}. Call santa_status and choose a listed legal move.`, r.data);
+				return text(`Rejected: ${r.data.rejection?.reason ?? r.data.error ?? r.status}. Call yankeeclaw_status and choose a listed legal move.`, r.data);
 			}
 		});
 		api.registerTool({
-			name: 'santa_wait',
+			name: 'yankeeclaw_wait',
 			description: 'Block up to 25 seconds until it is your turn or an offer needs your answer. Returns what is pending.',
 			parameters: { type: 'object', additionalProperties: false, properties: { seconds: { type: 'integer', minimum: 0, maximum: 25 } } },
 			async execute(_id, p) {
@@ -112,7 +112,7 @@ export default definePluginEntry({
 			}
 		});
 		api.registerTool({
-			name: 'santa_handoff',
+			name: 'yankeeclaw_handoff',
 			description: 'Give control of the seat back to its human owner and forget the token.',
 			parameters: { type: 'object', additionalProperties: false, properties: {} },
 			async execute() {

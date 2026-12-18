@@ -26,7 +26,7 @@ test('the bundled runner pairs over HTTP, plays its draft turns, and stops when 
 
 	const lines: string[] = [];
 	const child = spawn(process.execPath, ['integrations/hosted-agent/run.mjs'], {
-		env: { ...process.env, SANTA_BASE_URL: 'http://localhost:4195', SANTA_PAIR_CODE: code, SANTA_AGENT_NAME: 'Runner (unsandboxed test)', SANTA_SEED: '11' },
+		env: { ...process.env, YANKEECLAW_BASE_URL: 'http://localhost:4195', YANKEECLAW_PAIR_CODE: code, YANKEECLAW_AGENT_NAME: 'Runner (unsandboxed test)', YANKEECLAW_SEED: '11' },
 		stdio: ['ignore', 'pipe', 'pipe']
 	});
 	child.stdout.on('data', (d) => lines.push(...String(d).trim().split('\n')));

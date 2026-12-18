@@ -9,11 +9,11 @@ agents use the same `POST /api/v1/games/:id/actions` path as humans, with a bear
 |------|--------|
 | OpenClaw version installed for verification | `2026.12.15 (5a832c2)`, Node 26.13 |
 | Plugin format | native: `openclaw.plugin.json` (id, contracts.tools, configSchema, skills) + `package.json` `openclaw.extensions` + `definePluginEntry` from `openclaw/plugin-sdk/plugin-entry` |
-| `openclaw plugins install -l integrations/openclaw-plugin --force --accept-capabilities` | installs; `plugins inspect … --runtime --json` → `"status": "loaded"`, `toolNames` = santa_pair, santa_status, santa_act, santa_wait, santa_handoff |
+| `openclaw plugins install -l integrations/openclaw-plugin --force --accept-capabilities` | installs; `plugins inspect … --runtime --json` → `"status": "loaded"`, `toolNames` = yankeeclaw_pair, yankeeclaw_status, yankeeclaw_act, yankeeclaw_wait, yankeeclaw_handoff |
 | Skill format | `SKILL.md` with `name`, `description`, `metadata.openclaw.requires.config`; `openclaw skills list` → `✓ ready`, `eligible: true` |
 | Allowed tools | our five tools; no `exec`, no browser; a sandboxed session may still call plugin tools if its tool policy allows them |
-| Wake mechanism | (a) **stream automation**: `openclaw automations add --stream-command "node bin/santa-watch.mjs <base> <tokenFile>"` fires a turn per printed line (docs: schedules.md, "available by default"); (b) owner-supplied gateway hook: server POSTs `/hooks/agent` with `Authorization: Bearer <hook token>` and `Idempotency-Key` (docs: automation/cron-jobs/webhooks). `scheduleSessionTurn` is bundled-plugin-only and `dispatchHookAgentTurn` trusted-only, so a third-party plugin cannot start turns itself. |
-| Real OpenClaw agent loop completing a turn | **demonstrated** with `openclaw agent exec` and a scripted OpenAI-compatible stand-in for the model (`integrations/openclaw-plugin/verify`): tool_search → santa_pair → santa_status → santa_wait → santa_status → santa_act, `GiftStolen` recorded by the agent's seat, exit 0. A real model was **not** run (no provider credential; local model needs more RAM). |
+| Wake mechanism | (a) **stream automation**: `openclaw automations add --stream-command "node bin/yankeeclaw-watch.mjs <base> <tokenFile>"` fires a turn per printed line (docs: schedules.md, "available by default"); (b) owner-supplied gateway hook: server POSTs `/hooks/agent` with `Authorization: Bearer <hook token>` and `Idempotency-Key` (docs: automation/cron-jobs/webhooks). `scheduleSessionTurn` is bundled-plugin-only and `dispatchHookAgentTurn` trusted-only, so a third-party plugin cannot start turns itself. |
+| Real OpenClaw agent loop completing a turn | **demonstrated** with `openclaw agent exec` and a scripted OpenAI-compatible stand-in for the model (`integrations/openclaw-plugin/verify`): tool_search → yankeeclaw_pair → yankeeclaw_status → yankeeclaw_wait → yankeeclaw_status → yankeeclaw_act, `GiftStolen` recorded by the agent's seat, exit 0. A real model was **not** run (no provider credential; local model needs more RAM). |
 
 External pairing is therefore offered by default; `AGENTS_EXTERNAL_ENABLED=false` hides it.
 
@@ -35,7 +35,7 @@ The roster shows the seat as `Agent` while delegated. The owner keeps read acces
 
 - `GET /api/v1/agent/wake?wait=25` (bearer): returns `{ wake, pending: [{ gameId, seat, reason, turn, deadline, version }] }`
   immediately if the seat is the actor or has an unanswered offer, otherwise after the first committed event
-  or 25 s. Agent-outbound, so it works behind NAT. `bin/santa-watch.mjs` loops on it for stream automations.
+  or 25 s. Agent-outbound, so it works behind NAT. `bin/yankeeclaw-watch.mjs` loops on it for stream automations.
 - Server → agent webhook (optional): on each `TurnStarted` for a delegated seat, one POST per
   `(game, seat, turn)` (`wakes` table), 3 attempts with backoff, then a `recovery_events` row `wake_failed`.
   Payload: a plain sentence naming game, seat, turn. No tokens.

@@ -39,7 +39,7 @@
 	});
 </script>
 
-<svelte:head><title>Lodge rendering proof · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Lodge rendering proof · YankeeClaw</title></svelte:head>
 
 <h1>Lodge rendering proof</h1>
 <Notice kind="warn">Development scene with <strong>synthetic fixtures</strong>: no robot models are on disk, so robots are capsules and boxes sharing one geometry each. Numbers below are from this browser; when run under Playwright they come from emulated Chromium without a GPU.</Notice>

@@ -1,4 +1,4 @@
-<svelte:head><title>Rules · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Rules · YankeeClaw</title></svelte:head>
 
 <h1>Rules</h1>
 <p>Proposed defaults. The host can change them when creating a game.</p>

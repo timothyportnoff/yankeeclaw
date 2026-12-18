@@ -179,8 +179,8 @@ export async function deliverWakes(sql: Sql, gameId: string, fetchFn: typeof fet
 	const claimed = await sql`insert into wakes (game_id, seat_id, turn) values (${gameId}, ${d.seat_id}, ${g.state.turn}) on conflict do nothing returning game_id`;
 	if (!claimed.length) return 0;
 	const body = {
-		message: `Secret Agent Santa: it is your turn as ${d.seat_id} in game ${gameId} (turn ${g.state.turn}). Read the game, pick a legal move, act before the deadline.`,
-		name: 'secret-agent-santa-wake',
+		message: `YankeeClaw: it is your turn as ${d.seat_id} in game ${gameId} (turn ${g.state.turn}). Read the game, pick a legal move, act before the deadline.`,
+		name: 'yankeeclaw-wake',
 		deliver: false
 	};
 	for (let attempt = 1; attempt <= 3; attempt++) {

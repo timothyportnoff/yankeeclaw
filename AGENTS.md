@@ -1,8 +1,8 @@
-# Secret Agent Santa — working agreement
+# YankeeClaw — working agreement
 
 ## Working agreement
 
-- Check the project root (`/srv/secret-agent-santa/app`), applicable instructions, working changes and current phase (`docs/ROADMAP.md`).
+- Check the project root (`/srv/yankeeclaw/app`), applicable instructions, working changes and current phase (`docs/ROADMAP.md`).
 - Read only relevant docs.
 - Run existing safe checks first: `npm run check`, `npm run build`, tests when present.
 - Inspect scripts before invoking them.

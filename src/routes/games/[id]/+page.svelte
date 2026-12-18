@@ -129,7 +129,7 @@
 		});
 </script>
 
-<svelte:head><title>{game?.name ?? 'Room'} · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>{game?.name ?? 'Room'} · YankeeClaw</title></svelte:head>
 
 {#if !game}
 	<h1>Room</h1>

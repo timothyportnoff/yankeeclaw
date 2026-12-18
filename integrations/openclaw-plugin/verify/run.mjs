@@ -1,9 +1,9 @@
 // Orchestrates one REAL OpenClaw agent run against a running game server, with the scripted stand-in as the
 // "model" (see scripted-model.mjs). Proves: plugin tools load, pairing + confirmation, wake, a legal move.
-// usage: SANTA_BASE_URL=http://localhost:4195 OPENCLAW_DIR=<dir with node_modules/openclaw> OPENCLAW_STATE_DIR=<state> node verify/run.mjs
+// usage: YANKEECLAW_BASE_URL=http://localhost:4195 OPENCLAW_DIR=<dir with node_modules/openclaw> OPENCLAW_STATE_DIR=<state> node verify/run.mjs
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-const BASE = process.env.SANTA_BASE_URL ?? 'http://localhost:4195';
+const BASE = process.env.YANKEECLAW_BASE_URL ?? 'http://localhost:4195';
 const OC_DIR = process.env.OPENCLAW_DIR ?? process.cwd();
 const STATE = process.env.OPENCLAW_STATE_DIR ?? `${process.env.HOME}/.openclaw`;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -31,7 +31,7 @@ log('room ready', game.id, 'agent seat', owner.seat, 'pairing code minted (not p
 
 const out = [];
 const oc = spawn('node', ['node_modules/openclaw/openclaw.mjs', 'agent', 'exec', '--json', '--timeout', '240',
-	`Pair with Secret Agent Santa using code ${code}. Then call santa_status. If it is your turn, make one legal move with santa_act. Otherwise call santa_wait and check status again.`],
+	`Pair with YankeeClaw using code ${code}. Then call yankeeclaw_status. If it is your turn, make one legal move with yankeeclaw_act. Otherwise call yankeeclaw_wait and check status again.`],
 	{ cwd: OC_DIR, env: { ...process.env, OPENCLAW_STATE_DIR: STATE, OPENCLAW_HOME: STATE }, stdio: ['ignore', 'pipe', 'pipe'] });
 oc.stdout.on('data', (d) => out.push(String(d)));
 oc.stderr.on('data', (d) => out.push('ERR ' + String(d)));
@@ -72,5 +72,5 @@ const code2 = await Promise.race([exited, sleep(60_000).then(() => 'still runnin
 if (code2 === 'still running') oc.kill();
 log('openclaw exit:', code2);
 writeFileSync('openclaw-exec.out', out.join(''));
-console.log(out.join('').split('\n').filter((l) => /tool|santa|error|Error|result|status/i.test(l)).slice(-25).join('\n'));
+console.log(out.join('').split('\n').filter((l) => /tool|yankeeclaw|error|Error|result|status/i.test(l)).slice(-25).join('\n'));
 process.exit(agentMoved ? 0 : 2);

@@ -35,7 +35,7 @@
 	}
 </script>
 
-<svelte:head><title>Create a game · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Create a game · YankeeClaw</title></svelte:head>
 
 <h1>Create a game</h1>
 {#if !data.online}

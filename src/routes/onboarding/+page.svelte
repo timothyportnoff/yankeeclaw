@@ -1,4 +1,4 @@
-<svelte:head><title>Join · Secret Agent Santa</title></svelte:head>
+<svelte:head><title>Join · YankeeClaw</title></svelte:head>
 
 <h1>Join a game</h1>
 <p>Onboarding happens inside a room. Pick how you want to get there:</p>

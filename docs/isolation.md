@@ -42,10 +42,10 @@ The result is cached for 30 s. Capacity: `HOSTED_MAX` live hosted delegations pe
 ```sh
 curl -LsSf https://raw.githubusercontent.com/ai-openshell/openshell/main/install.sh | sh   # Docker 28+, Linux 6.2+ (Landlock ABI 3)
 openshell status
-scripts/openshell-policy.sh https://santa.example.net > ../secrets/openshell-policy.yaml
+scripts/openshell-policy.sh https://yankeeclaw.example.net > ../secrets/openshell-policy.yaml
 openshell policy lint ../secrets/openshell-policy.yaml
-scripts/openshell-verify.sh https://santa.example.net        # allowed host OK, example.com DENIED, denial in logs
-HOSTED_AGENTS_ENABLED=true OPENSHELL_POLICY=/srv/secret-agent-santa/secrets/openshell-policy.yaml PUBLIC_BASE_URL=https://santa.example.net node build
+scripts/openshell-verify.sh https://yankeeclaw.example.net        # allowed host OK, example.com DENIED, denial in logs
+HOSTED_AGENTS_ENABLED=true OPENSHELL_POLICY=/srv/yankeeclaw/secrets/openshell-policy.yaml PUBLIC_BASE_URL=https://yankeeclaw.example.net node build
 ```
 
 ## Verified vs. not verified (2026-12-18)

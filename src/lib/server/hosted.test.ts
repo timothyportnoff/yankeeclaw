@@ -27,7 +27,7 @@ describe.skipIf(!URL)('hosted agents (disposable database, fake openshell CLI)',
 	const schema = `ho_${Date.now().toString(36)}`;
 	let n = 0;
 	const key = () => `k${++n}`;
-	const env = { HOSTED_AGENTS_ENABLED: 'true', OPENSHELL_POLICY: 'integrations/openshell/hosted-agent.policy.template.yaml', PUBLIC_BASE_URL: 'https://santa.example.test' };
+	const env = { HOSTED_AGENTS_ENABLED: 'true', OPENSHELL_POLICY: 'integrations/openshell/hosted-agent.policy.template.yaml', PUBLIC_BASE_URL: 'https://yankeeclaw.example.test' };
 	beforeAll(async () => {
 		const root = connect(URL);
 		await root.unsafe(`create schema ${schema}`);
@@ -77,12 +77,12 @@ describe.skipIf(!URL)('hosted agents (disposable database, fake openshell CLI)',
 		const create = calls.find((a) => a[0] === 'sandbox' && a[1] === 'create')!;
 		expect(create).toEqual(expect.arrayContaining(['--name', r.sandbox, '--policy', env.OPENSHELL_POLICY, '--cpu', '500m', '--memory', '256Mi', '--detach', '--no-keep']));
 		const envs = Object.fromEntries(create.flatMap((a, i) => (a === '--env' ? [create[i + 1].split(/=(.*)/s).slice(0, 2)] : [])));
-		expect(envs.SANTA_BASE_URL).toBe(env.PUBLIC_BASE_URL);
-		expect(envs.SANTA_PAIR_CODE).toMatch(/^.{20,}$/);
+		expect(envs.YANKEECLAW_BASE_URL).toBe(env.PUBLIC_BASE_URL);
+		expect(envs.YANKEECLAW_PAIR_CODE).toMatch(/^.{20,}$/);
 		expect(create.at(-1)).toContain('decide'); // bundled runner source is the command
 		expect((await sql`select 1 from sessions s join principals p on p.id = s.principal_id where p.kind = 'agent'`).length).toBe(0); // no agent token minted yet
 		// the runner (simulated here) redeems the code → active immediately, controller hosted
-		const paired = await pair(sql, { code: envs.SANTA_PAIR_CODE, agentName: 'Hosted bot (scripted)' });
+		const paired = await pair(sql, { code: envs.YANKEECLAW_PAIR_CODE, agentName: 'Hosted bot (scripted)' });
 		expect(paired.status).toBe('active');
 		const g = await readGame(sql, host, id);
 		expect(g.roster.find((x) => x.seat === seat)).toMatchObject({ delegated: true, controllerKind: 'hosted' });

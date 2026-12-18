@@ -1,4 +1,4 @@
--- Secret Agent Santa: initial schema. Additive only; never edit a shipped migration.
+-- YankeeClaw: initial schema. Additive only; never edit a shipped migration.
 create extension if not exists pgcrypto;
 
 create table principals (

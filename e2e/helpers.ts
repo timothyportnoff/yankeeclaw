@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import postgres from 'postgres';
 
-export const DB = process.env.DATABASE_URL_TEST ?? 'postgres://postgres:sas_test@127.0.0.1:55432/sas_test';
+export const DB = process.env.DATABASE_URL_TEST ?? 'postgres://postgres:yankeeclaw_test@127.0.0.1:55432/yankeeclaw_test';
 export const sql = () => postgres(DB, { max: 2 });
 
 export async function signIn(page: Page, name: string) {
@@ -33,7 +33,7 @@ export async function storageIsClean(page: Page) {
 	}));
 	expect(dump.local).toEqual([]);
 	expect(dump.session).toEqual([]); // only SvelteKit's own navigation bookkeeping may remain
-	expect(dump.blob).not.toMatch(/scarf|gift-|sas_session|token/i);
+	expect(dump.blob).not.toMatch(/scarf|gift-|yc_session|token/i);
 	const cookies = await page.context().cookies();
 	for (const c of cookies) expect(c.httpOnly, `${c.name} must be HttpOnly`).toBe(true);
 }

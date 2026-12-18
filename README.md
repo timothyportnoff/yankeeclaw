@@ -1,4 +1,4 @@
-# Secret Agent Santa
+# YankeeClaw
 
 A public, self-hosted white elephant gift exchange for 4–64 seats in one shared game.
 Humans, hosted agents and external agents use the same legal moves. Spectators cannot act.
@@ -26,7 +26,7 @@ DATABASE_URL=postgres://… ORIGIN=https://your.host node build   # run (migrati
 ## Layout
 
 ```
-/srv/secret-agent-santa/
+/srv/yankeeclaw/
   app/        this SvelteKit app (deployed)
   assets/     raw source assets, never served
   backups/    database dumps, private

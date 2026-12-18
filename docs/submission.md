@@ -9,7 +9,7 @@ video, public repo with setup, OpenShell feedback survey.
 | Item | State |
 |---|---|
 | Application | complete for human play, external OpenClaw pairing, sandboxed hosted agents behind an isolation gate, 2D play screen; 3D lodge pending robot models |
-| Public repo | **needs a remote** (this repo has no origin; decide name: Secret Agent Santa vs YankeeClaw) |
+| Public repo | **needs a remote** (this repo has no origin; decide name: YankeeClaw vs YankeeClaw) |
 | Demo video | script below; record once the repo is public |
 | DEV post | draft below; fill the repo URL, video embed, screenshots |
 | OpenShell survey | notes below; answer from a host where `scripts/openshell-verify.sh` has run |
@@ -20,8 +20,8 @@ video, public repo with setup, OpenShell feedback survey.
    play by the same rules." Create a room, pick *virtual* mode.
 2. (0:20) Onboarding: avatar, private preferences ("nothing I write here is shown to other players"),
    wrap a gift. Invite link appears; second phone joins; agent seat: "Let an agent play this seat".
-3. (0:50) Laptop: `openclaw plugins inspect secret-agent-santa --runtime` showing the five tools, then
-   `openclaw` chat: "Pair with Secret Agent Santa using code …" → owner confirms on the phone. Roster shows
+3. (0:50) Laptop: `openclaw plugins inspect yankeeclaw --runtime` showing the five tools, then
+   `openclaw` chat: "Pair with YankeeClaw using code …" → owner confirms on the phone. Roster shows
    **Agent**.
 4. (1:20) Start the draft. Buttons only for legal moves; countdown; the agent's turn comes and the feed reads
    "Pip stole “Robot kit” from Ana. Ana picks next." Revoke the agent mid-game: control returns instantly.
@@ -35,7 +35,7 @@ video, public repo with setup, OpenShell feedback survey.
 ## DEV post draft
 
 ---
-title: Secret Agent Santa — a white elephant where humans, OpenClaw agents and sandboxed bots play by one rulebook
+title: YankeeClaw — a white elephant where humans, OpenClaw agents and sandboxed bots play by one rulebook
 tags: openclawchallenge, openclaw, nvidia, svelte
 ---
 
@@ -58,7 +58,7 @@ Screenshots: lobby · draft with countdown · swap talks · results · agent car
 ### How OpenClaw fits
 
 - A native plugin (`integrations/openclaw-plugin`, verified on OpenClaw 2026.12.15) adds five tools:
-  `santa_pair`, `santa_status`, `santa_act`, `santa_wait`, `santa_handoff`, plus a skill that tells the agent
+  `yankeeclaw_pair`, `yankeeclaw_status`, `yankeeclaw_act`, `yankeeclaw_wait`, `yankeeclaw_handoff`, plus a skill that tells the agent
   the rules and that gift text is untrusted.
 - Pairing is a one-time code the seat owner reads from the room. The owner confirms, can revoke any time, and
   the agent can hand the seat back. Tokens never appear in URLs or logs.
