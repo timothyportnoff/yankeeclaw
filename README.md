@@ -43,7 +43,7 @@ Inside `app/` (this git repository): `src/routes` pages, `src/lib` shared code, 
 
 - Home, rules and onboarding routes render without any AI credentials.
 - Rooms, onboarding, invitations and readiness work end to end (needs `DATABASE_URL`). The draft runs on the server but has no live play screen yet.
-- External OpenClaw agents can pair to a seat through the API (`integrations/openclaw-plugin`, verified to load in OpenClaw 2026.12.15). The UI option is disabled until `AGENTS_EXTERNAL_ENABLED=true`, because no real model-driven run has been demonstrated yet. Hosted agents run as scripted players inside NVIDIA OpenShell sandboxes when the server passes the isolation gate (`docs/isolation.md`); otherwise the option is shown as unavailable with the reason. No 3D yet.
+- External OpenClaw agents can pair to a seat through the API (`integrations/openclaw-plugin`, verified to load in OpenClaw 2026.12.15). The UI option is disabled until `AGENTS_EXTERNAL_ENABLED=true`, because no real model-driven run has been demonstrated yet. Hosted agents run as scripted players inside NVIDIA OpenShell sandboxes when the server passes the isolation gate (`docs/isolation.md`); otherwise the option is shown as unavailable with the reason. Play happens on an accessible 2D screen (board, swap talks, results, narrated feed); the 3D lodge waits for the robot models.
 - Onboarding saves nothing.
 
 See `docs/ROADMAP.md` for what comes next.

@@ -1,11 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { api, describeError, refresh } from '#lib/client/api.js';
+	import { untrack } from 'svelte';
+	import { api, describeError, idem, refresh } from '#lib/client/api.js';
 	import { subscribe } from '#lib/client/live.js';
 	import NameGate from '#lib/components/NameGate.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Roster from '#lib/components/Roster.svelte';
 	import DelegationPanel from '#lib/components/DelegationPanel.svelte';
+	import GiftBoard from '#lib/components/GiftBoard.svelte';
+	import Negotiation from '#lib/components/Negotiation.svelte';
+	import Finale from '#lib/components/Finale.svelte';
+	import Countdown from '#lib/components/Countdown.svelte';
+	import { narrate, nextChoice } from '#lib/client/narrate.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -16,24 +22,42 @@
 	let copied = $state(false);
 
 	let liveState = $state<'live' | 'reconnecting' | 'closed'>('reconnecting');
+	// Public event log for the feed. Loaded once, then appended from the live stream; a resync reloads it.
+	let feed = $state<{ version: number; event: Record<string, unknown> }[]>([]);
+	async function loadFeed(id: string) {
+		const r = await api<{ events: { version: number; event: Record<string, unknown> }[] }>('GET', `/games/${id}/events?after=0`);
+		feed = r.events;
+	}
 	// Live updates: any committed event refreshes this page's data; gaps resync through the same reload.
 	$effect(() => {
 		const id = game?.id;
 		if (!id) return;
-		const sub = subscribe(id, game!.view.version, {
-			onEvent: () => {
+		void loadFeed(id);
+		// untrack: the subscription must not restart on every version bump; catch-up handles ordering.
+		const sub = subscribe(id, untrack(() => game!.view.version), {
+			onEvent: (version, event) => {
 				liveState = 'live';
+				if (!feed.some((f) => f.version === version)) feed = [...feed, { version, event: event as Record<string, unknown> }].slice(-300);
 				void refresh();
 			},
 			onResync: async () => {
 				liveState = 'live';
-				await refresh();
+				await Promise.all([refresh(), loadFeed(id)]);
 				return game?.view.version ?? 0;
 			},
 			onClosed: () => (liveState = 'closed')
 		});
 		return () => sub.stop();
 	});
+	let names = $derived(Object.fromEntries((game?.roster ?? []).map((r) => [r.seat, r.name])));
+	let mySeat = $derived(game && game.mySeats.length === 1 ? game.mySeats[0] : null);
+	let lines = $derived(
+		feed
+			.map((f) => ({ version: f.version, text: game ? narrate(f.event, names, game.revealed, game.view.limits.negotiationPasses) : null }))
+			.filter((l): l is { version: number; text: string } => l.text !== null)
+			.reverse()
+	);
+	let cancelArmed = $state(false);
 
 	let readyMap = $derived.by(() => {
 		const m: Record<string, boolean> = {};
@@ -57,6 +81,11 @@
 		}
 	}
 	const start = () => run(() => api('POST', `/games/${game!.id}/start`));
+	// Every move goes through the same action endpoint an agent uses. Server validates; UI only offers legal buttons.
+	const act = (command: Record<string, unknown>) =>
+		run(() => api('POST', `/games/${game!.id}/actions`, { idempotencyKey: idem(), expectedVersion: game!.view.version, command: { ...command, seat: mySeat } }));
+	const cancel = () => run(() => api('POST', `/games/${game!.id}/actions`, { idempotencyKey: idem(), command: { type: 'Cancel', reason: 'cancelled by host' } }));
+	const confirmPurchase = (gift: string) => run(() => api('POST', `/games/${game!.id}/fulfillment`, { gift, confirm: true }));
 	const leave = () => run(async () => {
 		await api('POST', `/games/${game!.id}/leave`);
 		await goto('/games');
@@ -93,7 +122,14 @@
 		<span class="live {liveState}" aria-live="polite">{liveState === 'live' ? 'Live' : liveState === 'closed' ? 'Disconnected' : 'Connecting'}</span> ·
 		{game.view.seats.length} of 64 seats · {readyCount} ready · {game.spectators} watching ·
 		{#if game.view.phase === 'lobby'}waiting in the lobby{:else}phase: {game.view.phase}{/if}
+		{#if game.view.phase === 'draft'} · turn {game.view.turn} · <Countdown deadline={game.view.deadline} />{/if}
+		{#if game.view.phase === 'negotiation'} · <Countdown deadline={game.view.deadline} label="in this round" />{/if}
 	</p>
+	{#if game.view.phase !== 'lobby'}
+		<Notice kind={game.view.phase === 'draft' && game.view.actor === mySeat ? 'warn' : 'info'}>{nextChoice(game.view, names, mySeat)}</Notice>
+		{#if game.role === 'spectator'}<p class="hint">You are watching. Spectators see revealed gifts and public moves, never offer terms or preferences.</p>{/if}
+		{#if mySeat && game.roster.find((r) => r.seat === mySeat)?.delegated}<p class="hint">An agent is playing your seat. Take it back below to act yourself.</p>{/if}
+	{/if}
 	{#if error}<Notice kind="error">{error}</Notice>{/if}
 
 	{#if game.role === 'visitor'}
@@ -137,8 +173,46 @@
 				{/if}
 			</section>
 		{/if}
+	{:else if game.view.phase === 'cancelled'}
+		<Notice kind="warn">This game was cancelled: {game.view.cancelReason ?? 'by the host'}.</Notice>
 	{:else}
-		<Notice kind="warn">The live play screen is not built yet. The server is running this game; results will appear here when it is.</Notice>
+		{#if game.view.phase === 'finale'}
+			<section aria-labelledby="results">
+				<h2 id="results">Results</h2>
+				<Finale view={game.view} revealed={game.revealed} names={names} mySeat={mySeat} mode={game.mode} fulfillment={game.fulfillment} {busy} onRate={(rating) => act({ type: 'Rate', rating })} onConfirm={confirmPurchase} />
+			</section>
+		{/if}
+		{#if game.view.phase === 'negotiation'}
+			<section aria-labelledby="swaps">
+				<h2 id="swaps">Swap talks</h2>
+				<Negotiation view={game.view} revealed={game.revealed} names={names} mySeat={mySeat} {busy} onAct={act} />
+			</section>
+		{/if}
+		<section aria-labelledby="gifts">
+			<h2 id="gifts">Gifts</h2>
+			<GiftBoard view={game.view} revealed={game.revealed} names={names} mySeat={mySeat} {busy} onMove={act} />
+		</section>
+		{#if game.isHost && game.view.phase !== 'finale'}
+			<section aria-labelledby="hostplay">
+				<h2 id="hostplay">Host controls</h2>
+				{#if cancelArmed}
+					<Notice kind="warn">Cancel the game for everyone? Gifts stay unassigned and nothing can be undone.</Notice>
+					<div class="actions"><button disabled={busy} onclick={cancel}>Yes, cancel the game</button><button class="quiet" onclick={() => (cancelArmed = false)}>Keep playing</button></div>
+				{:else}
+					<button class="quiet" disabled={busy} onclick={() => (cancelArmed = true)}>Cancel the game…</button>
+				{/if}
+			</section>
+		{/if}
+	{/if}
+
+	{#if lines.length}
+		<section aria-labelledby="feed">
+			<h2 id="feed">What happened</h2>
+			<p class="sr-only" aria-live="polite">{lines[0]?.text}</p>
+			<ol class="feed" reversed aria-label="What happened">
+				{#each lines.slice(0, 60) as l (l.version)}<li>{l.text}</li>{/each}
+			</ol>
+		</section>
 	{/if}
 
 	<section aria-labelledby="seats">
@@ -159,6 +233,22 @@
 	.meta,
 	.hint {
 		color: var(--muted);
+	}
+	.feed {
+		margin: 0;
+		padding-left: 1.2rem;
+		display: grid;
+		gap: 0.3rem;
+	}
+	.feed li:first-child {
+		font-weight: 600;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
 	}
 	.actions {
 		display: flex;
