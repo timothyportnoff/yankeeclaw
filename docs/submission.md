@@ -88,7 +88,7 @@ operator's proof.
 
 ### Code
 
-REPO_URL — `npm ci && npm run build`, PostgreSQL 17, one `.env`. Tests: 113 unit + 10 Playwright journeys on
+https://github.com/timothyportnoff/yankeeclaw — `npm ci && npm run build`, PostgreSQL 17, one `.env`. Tests: 113 unit + 10 Playwright journeys on
 a Pixel 7 profile.
 
 ### Team
